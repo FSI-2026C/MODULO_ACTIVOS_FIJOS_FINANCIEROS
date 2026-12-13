@@ -191,8 +191,8 @@ export function ActivosTable() {
           >
             <option value="all">Todas las clases SUNAT</option>
             {clases.map((clase) => (
-              <option key={clase.id} value={clase.id}>
-                {clase.codigo} - {clase.descripcion}
+              <option key={clase.clase_activo_id} value={clase.clase_activo_id}>
+                {clase.codigo} - {clase.nombre}
               </option>
             ))}
           </select>
@@ -225,7 +225,7 @@ export function ActivosTable() {
               ) : activos.length > 0 ? (
                 activos.map((item) => (
                   <tr
-                    key={item.id}
+                    key={item.activo_fijo_id}
                     onClick={() => {
                       setDetailActivo(item);
                       setIsDetailOpen(true);

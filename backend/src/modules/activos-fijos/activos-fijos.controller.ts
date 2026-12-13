@@ -19,10 +19,15 @@ export class ActivosFijosController {
     return this.service.listarClases();
   }
 
-  /** GET /api/v1/activos-fijos?page=1&limit=50 */
+  /** GET /api/v1/activos-fijos?page=1&limit=50&search=texto&clase_activo_id=6 */
   @Get()
-  listar(@Query('page') page?: string, @Query('limit') limit?: string) {
-    return this.service.listar(page, limit);
+  listar(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('search') search?: string,
+    @Query('clase_activo_id') claseActivoId?: string,
+  ) {
+    return this.service.listar(page, limit, search, claseActivoId);
   }
 
   /** GET /api/v1/activos-fijos/:id */

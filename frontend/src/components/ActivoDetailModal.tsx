@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { X, Building, Calendar, DollarSign, Tag, CheckCircle2, Clock, ShieldCheck, Hash } from "lucide-react";
 import { ActivoFijo } from "@/lib/types";
-import { MOCK_CLASES_ACTIVO } from "@/lib/mock-data";
 
 interface ActivoDetailModalProps {
   activo: ActivoFijo | null;
@@ -28,7 +27,6 @@ export function ActivoDetailModal({ activo, isOpen, onClose }: ActivoDetailModal
 
   if (!isOpen || !activo) return null;
 
-  const clase = MOCK_CLASES_ACTIVO.find((c) => c.id === activo.clase_activo_id);
   const costo = parseFloat(activo.costo_adquisicion || "0");
   const residual = parseFloat(activo.valor_residual || "0");
 
@@ -124,19 +122,21 @@ export function ActivoDetailModal({ activo, isOpen, onClose }: ActivoDetailModal
               <div>
                 <span className="text-xs text-[var(--muted)] block">Clase de Activo</span>
                 <span className="text-xs font-semibold text-[var(--foreground)]">
-                  {clase ? `${clase.codigo} - ${clase.descripcion}` : `Clase ${activo.clase_activo_id}`}
+                  {activo.clase_codigo
+                    ? `${activo.clase_codigo} - ${activo.clase_nombre}`
+                    : `Clase ${activo.clase_activo_id}`}
                 </span>
               </div>
               <div>
                 <span className="text-xs text-[var(--muted)] block">Vida Útil Legal</span>
                 <span className="text-sm font-bold tabular-nums text-[var(--foreground)]">
-                  {clase ? `${clase.vida_util_anios} años` : "Según norma"}
+                  {activo.vida_util_meses ? `${activo.vida_util_meses} meses` : "Según norma"}
                 </span>
               </div>
               <div>
                 <span className="text-xs text-[var(--muted)] block">Tasa Anual Legal</span>
                 <span className="text-sm font-bold tabular-nums text-[var(--foreground)]">
-                  {clase ? `${clase.porcentaje_depreciacion_anual}%` : "10%"}
+                  {activo.tasa_tributaria ? `${parseFloat(activo.tasa_tributaria)}%` : "Según norma"}
                 </span>
               </div>
             </div>
@@ -165,7 +165,7 @@ export function ActivoDetailModal({ activo, isOpen, onClose }: ActivoDetailModal
                 <span className="text-xs text-[var(--muted)] block">N° de Serie</span>
                 <span className="text-xs font-mono font-medium text-[var(--foreground)] flex items-center gap-1 mt-0.5">
                   <Hash className="w-3 h-3 text-[var(--muted)]" />
-                  {activo.numero_serie || "S/N"}
+                  {activo.serie_placa || "S/N"}
                 </span>
               </div>
             </div>
@@ -177,7 +177,7 @@ export function ActivoDetailModal({ activo, isOpen, onClose }: ActivoDetailModal
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
               Método: Línea Recta (Tabla 19 SUNAT)
             </span>
-            <span>Estado: {activo.estado_conservacion || "Operativo (Código 9)"}</span>
+            <span>Estado: {activo.estado_activo_fijo === "9" ? "Resto de activos (Código 9)" : `Código ${activo.estado_activo_fijo}`}</span>
           </div>
         </div>
 

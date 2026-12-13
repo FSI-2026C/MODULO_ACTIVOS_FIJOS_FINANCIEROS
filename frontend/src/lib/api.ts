@@ -9,7 +9,6 @@ import {
   MOCK_CLASES_ACTIVO,
   getMockActivosPaginados,
   getMockActivoById,
-  addMockActivo,
 } from "./mock-data";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1";
@@ -144,7 +143,7 @@ export async function getActivoById(id: number): Promise<ApiResult<ActivoFijo | 
     if (res.ok) {
       const json = await res.json();
       const item = json.data || json;
-      if (item && item.id) {
+      if (item && item.activo_fijo_id) {
         return { data: item, isMock: false };
       }
     }
@@ -175,38 +174,33 @@ export async function createActivo(dto: CreateActivoDto): Promise<ApiResult<Acti
     metodo_depreciacion: dto.metodo_depreciacion || "1",
     tipo_activo_fijo: dto.tipo_activo_fijo || "1",
     estado_activo_fijo: dto.estado_activo_fijo || "9",
-    situacion: dto.situacion || "P",
     marca: dto.marca?.trim() || undefined,
     modelo: dto.modelo?.trim() || undefined,
-    numero_serie: dto.numero_serie?.trim() || undefined,
+    serie_placa: dto.serie_placa?.trim() || undefined,
   };
 
+  let res: Response;
   try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/activos-fijos`, {
+    res = await fetchWithTimeout(`${API_BASE_URL}/activos-fijos`, {
       method: "POST",
       body: JSON.stringify(payload),
     });
-
-    if (res.ok) {
-      const json = await res.json();
-      const created = json.data || json;
-      return {
-        data: created,
-        isMock: false,
-        message: "Activo registrado exitosamente en la base de datos.",
-      };
-    } else {
-      const errJson = await res.json().catch(() => null);
-      const errorMsg = errJson?.mensaje || `Error del servidor (${res.status})`;
-      throw new Error(errorMsg);
-    }
   } catch {
-    // Si la API falla o está apagada, registramos en memoria local para no bloquear la prueba
-    const localCreated = addMockActivo(payload);
-    return {
-      data: localCreated,
-      isMock: true,
-      message: "Activo registrado en modo simulación (Backend no disponible).",
-    };
+    throw new Error(
+      "No se pudo conectar con la API. Verifique que el backend este encendido e intente de nuevo."
+    );
   }
+
+  if (!res.ok) {
+    const errJson = await res.json().catch(() => null);
+    const errorMsg = errJson?.mensaje || `Error del servidor (${res.status})`;
+    throw new Error(errorMsg);
+  }
+
+  const json = await res.json();
+  return {
+    data: json.data || json,
+    isMock: false,
+    message: "Activo registrado exitosamente en la base de datos.",
+  };
 }

@@ -19,7 +19,7 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
 
   // Form fields
   const [descripcion, setDescripcion] = useState("");
-  const [claseId, setClaseId] = useState<number>(7); // Default a equipos de computo
+  const [claseId, setClaseId] = useState<number>(6); // Default a equipos de computo (CMP)
   const [fechaAdquisicion, setFechaAdquisicion] = useState(
     () => new Date().toISOString().split("T")[0]
   );
@@ -27,7 +27,7 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
   const [valorResidual, setValorResidual] = useState("0.00");
   const [marca, setMarca] = useState("");
   const [modelo, setModelo] = useState("");
-  const [numeroSerie, setNumeroSerie] = useState("");
+  const [seriePlaca, setSeriePlaca] = useState("");
 
   // Cargar clases SUNAT
   useEffect(() => {
@@ -35,8 +35,8 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
     setLoadingClases(true);
     getClasesActivos().then((res) => {
       setClases(res.data);
-      if (res.data.length > 0 && !claseId) {
-        setClaseId(res.data[0].id);
+      if (res.data.length > 0 && !res.data.some((c) => c.clase_activo_id === claseId)) {
+        setClaseId(res.data[0].clase_activo_id);
       }
       setLoadingClases(false);
     });
@@ -58,7 +58,7 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
 
   if (!isOpen) return null;
 
-  const selectedClaseObj = clases.find((c) => c.id === Number(claseId));
+  const selectedClaseObj = clases.find((c) => c.clase_activo_id === Number(claseId));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,11 +95,10 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
         valor_residual: (parseFloat(valorResidual) || 0).toFixed(2),
         metodo_depreciacion: "1", // Línea Recta (SUNAT)
         tipo_activo_fijo: "1",
-        estado_activo_fijo: "9", // Operativo
-        situacion: "P", // Pendiente de aprobación
+        estado_activo_fijo: "9", // Resto de activos
         marca: marca.trim() || undefined,
         modelo: modelo.trim() || undefined,
-        numero_serie: numeroSerie.trim() || undefined,
+        serie_placa: seriePlaca.trim() || undefined,
       };
 
       const result = await createActivo(dto);
@@ -111,7 +110,7 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
       setValorResidual("0.00");
       setMarca("");
       setModelo("");
-      setNumeroSerie("");
+      setSeriePlaca("");
       onClose();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error al registrar el activo.";
@@ -192,8 +191,8 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
                   className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 >
                   {clases.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.codigo} - {c.descripcion}
+                    <option key={c.clase_activo_id} value={c.clase_activo_id}>
+                      {c.codigo} - {c.nombre}
                     </option>
                   ))}
                 </select>
@@ -218,10 +217,16 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
             {selectedClaseObj && (
               <div className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]/60 text-xs text-[var(--muted)] flex items-center justify-between">
                 <span>
-                  Vida Útil Legal: <strong className="text-[var(--foreground)]">{selectedClaseObj.vida_util_anios} años</strong>
+                  Vida Útil Legal:{" "}
+                  <strong className="text-[var(--foreground)]">
+                    {selectedClaseObj.vida_util_meses
+                      ? `${selectedClaseObj.vida_util_meses} meses`
+                      : "No depreciable"}
+                  </strong>
                 </span>
                 <span>
-                  Tasa Depreciación Anual: <strong className="text-[var(--foreground)]">{selectedClaseObj.porcentaje_depreciacion_anual}%</strong>
+                  Tasa Depreciación Anual:{" "}
+                  <strong className="text-[var(--foreground)]">{selectedClaseObj.tasa_tributaria_max}%</strong>
                 </span>
                 <span className="hidden sm:inline">Método: Línea Recta</span>
               </div>
@@ -298,9 +303,9 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
                   <Hash className="w-3 h-3 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
                   <input
                     type="text"
-                    placeholder="N° de Serie"
-                    value={numeroSerie}
-                    onChange={(e) => setNumeroSerie(e.target.value)}
+                    placeholder="N° de Serie / Placa"
+                    value={seriePlaca}
+                    onChange={(e) => setSeriePlaca(e.target.value)}
                     className="w-full pl-7 pr-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)]"
                   />
                 </div>

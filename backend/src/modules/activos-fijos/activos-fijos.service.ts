@@ -60,17 +60,44 @@ export class ActivosFijosService {
     return { data: rows };
   }
 
-  async listar(pageTxt?: string, limitTxt?: string) {
+  async listar(
+    pageTxt?: string,
+    limitTxt?: string,
+    searchTxt?: string,
+    claseTxt?: string,
+  ) {
     const page = this.leerEntero('page', pageTxt, 1);
     const limit = Math.min(this.leerEntero('limit', limitTxt, 50), 100);
 
+    const condiciones: string[] = [];
+    const valores: unknown[] = [];
+    if (searchTxt && searchTxt.trim() !== '') {
+      valores.push(`%${searchTxt.trim()}%`);
+      condiciones.push(
+        `(a.codigo_patrimonial ILIKE $${valores.length} OR a.descripcion ILIKE $${valores.length})`,
+      );
+    }
+    if (claseTxt !== undefined && claseTxt !== '') {
+      if (!ENTERO_POSITIVO.test(claseTxt)) {
+        throw new ApiError(
+          400,
+          'SOLICITUD_INVALIDA',
+          'El parámetro clase_activo_id debe ser un entero mayor que 0',
+        );
+      }
+      valores.push(Number(claseTxt));
+      condiciones.push(`a.clase_activo_id = $${valores.length}`);
+    }
+    const where = condiciones.length > 0 ? ` WHERE ${condiciones.join(' AND ')}` : '';
+
     const [datos, conteo] = await Promise.all([
       this.db.query(
-        `${SELECT_ACTIVO} ORDER BY a.activo_fijo_id LIMIT $1 OFFSET $2`,
-        [limit, (page - 1) * limit],
+        `${SELECT_ACTIVO}${where} ORDER BY a.activo_fijo_id LIMIT $${valores.length + 1} OFFSET $${valores.length + 2}`,
+        [...valores, limit, (page - 1) * limit],
       ),
       this.db.query<{ total: number }>(
-        'SELECT count(*)::int AS total FROM ple.activo_fijo',
+        `SELECT count(*)::int AS total FROM ple.activo_fijo a${where}`,
+        valores,
       ),
     ]);
     return { data: datos.rows, page, limit, total: conteo.rows[0].total };
