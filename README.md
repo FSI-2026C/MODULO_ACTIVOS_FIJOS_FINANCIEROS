@@ -7,7 +7,7 @@ Stack: PostgreSQL (`ple_sunat`, esquema `ple`) · Supabase + NestJS · API REST 
 db/        ple_sunat.sql (base) y ple_activos_fijos.sql (modulo); patch_integracion.sql (parche)
 scripts/   utilidades de DevOps
 backend/   API del modulo (NestJS + pg)
-frontend/  solo en las ramas feature/frontend-* (pendiente de fusionar)
+frontend/  Next.js 16 (fusionado en feature/integracion-compras, campos alineados con la API)
 docs/      INTEGRACION_COMPRAS.md (contrato y prueba end-to-end)
 ```
 
