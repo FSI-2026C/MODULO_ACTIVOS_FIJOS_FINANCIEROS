@@ -23,6 +23,13 @@ import { getActivos, getClasesActivos, simularCompraCompras } from "@/lib/api";
 import { ActivoDetailModal } from "./ActivoDetailModal";
 import { ActivoCreateModal } from "./ActivoCreateModal";
 
+const DEMO_ITEMS = [
+  { descripcion: "Laptop Lenovo ThinkPad E14 Gen 5", precio: "3999.00" },
+  { descripcion: 'Monitor Dell 24" P2422H', precio: "899.00" },
+  { descripcion: "Impresora multifuncional HP LaserJet M428", precio: "1899.00" },
+  { descripcion: "Silla ergonómica de oficina", precio: "650.00" },
+];
+
 export function ActivosTable() {
   const [activos, setActivos] = useState<ActivoFijo[]>([]);
   const [clases, setClases] = useState<ClaseActivo[]>([]);
@@ -44,6 +51,8 @@ export function ActivosTable() {
   // Demo integración con Compras
   const [demoLoading, setDemoLoading] = useState(false);
   const [demoMsg, setDemoMsg] = useState<{ ok: boolean; mensaje: string } | null>(null);
+  const [demoDescripcion, setDemoDescripcion] = useState(DEMO_ITEMS[0].descripcion);
+  const [demoPrecio, setDemoPrecio] = useState(DEMO_ITEMS[0].precio);
 
   // Cargar clases
   useEffect(() => {
@@ -72,9 +81,14 @@ export function ActivosTable() {
 
   // Demostración: Compras envía compra.registrada a esta API
   const handleDemoCompras = async () => {
+    const precioNum = parseFloat(demoPrecio);
+    if (!Number.isFinite(precioNum) || precioNum <= 0) {
+      setDemoMsg({ ok: false, mensaje: "Ingresa un costo válido mayor que 0." });
+      return;
+    }
     setDemoLoading(true);
     setDemoMsg(null);
-    const res = await simularCompraCompras();
+    const res = await simularCompraCompras(demoDescripcion, precioNum);
     setDemoMsg(res);
     setDemoLoading(false);
     if (res.ok) {
@@ -182,7 +196,7 @@ export function ActivosTable() {
       </div>
 
       {/* Demo integración con Compras */}
-      <div className="p-4 rounded-xl border border-dashed border-[var(--accent)]/40 bg-[var(--surface)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="p-4 rounded-xl border border-dashed border-[var(--accent)]/40 bg-[var(--surface)] space-y-3">
         <div className="flex items-start gap-3">
           <Zap className="w-4 h-4 text-[var(--accent)] mt-0.5 shrink-0" />
           <div>
@@ -191,29 +205,68 @@ export function ActivosTable() {
             </p>
             <p className="text-xs text-[var(--muted)] mt-1">
               Emula el evento <code className="font-mono">compra.registrada</code> que envía el
-              módulo de Compras a <code className="font-mono">POST /compras/eventos</code>. El
-              activo se registra automáticamente y aparece en el catálogo.
+              módulo de Compras a <code className="font-mono">POST /compras/eventos</code>. Elige
+              el artículo y el costo; al enviar, el activo se registra automáticamente y solo se
+              refresca la tabla.
             </p>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleDemoCompras}
-          disabled={demoLoading}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[var(--accent)] text-[var(--accent)] text-xs font-semibold hover:bg-[var(--accent)] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
-        >
-          {demoLoading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Procesando compra...</span>
-            </>
-          ) : (
-            <>
-              <Zap className="w-4 h-4" />
-              <span>Simular compra de Compras</span>
-            </>
-          )}
-        </button>
+
+        <div className="flex flex-col sm:flex-row sm:items-end gap-2 sm:pl-7">
+          <label className="flex-1">
+            <span className="block text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">
+              Artículo comprado
+            </span>
+            <select
+              value={demoDescripcion}
+              onChange={(e) => {
+                setDemoDescripcion(e.target.value);
+                const it = DEMO_ITEMS.find((x) => x.descripcion === e.target.value);
+                if (it) setDemoPrecio(it.precio);
+              }}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            >
+              {DEMO_ITEMS.map((it) => (
+                <option key={it.descripcion} value={it.descripcion}>
+                  {it.descripcion}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="w-full sm:w-32">
+            <span className="block text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">
+              Costo (S/)
+            </span>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={demoPrecio}
+              onChange={(e) => setDemoPrecio(e.target.value)}
+              className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            />
+          </label>
+
+          <button
+            type="button"
+            onClick={handleDemoCompras}
+            disabled={demoLoading}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[var(--accent)] text-[var(--accent)] text-xs font-semibold hover:bg-[var(--accent)] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+          >
+            {demoLoading ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                <span>Procesando compra...</span>
+              </>
+            ) : (
+              <>
+                <Zap className="w-4 h-4" />
+                <span>Enviar evento de Compras</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {demoMsg && (

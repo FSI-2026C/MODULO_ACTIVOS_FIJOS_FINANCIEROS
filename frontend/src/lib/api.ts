@@ -217,16 +217,12 @@ export interface ResultadoEventoDemo {
   reserva_alta_id?: string;
 }
 
-export async function simularCompraCompras(): Promise<{ ok: boolean; mensaje: string }> {
-  const items = [
-    { descripcion: "Laptop Lenovo ThinkPad E14 Gen 5", precio: 3999 },
-    { descripcion: "Monitor Dell 24\" P2422H", precio: 899 },
-    { descripcion: "Impresora multifuncional HP LaserJet M428", precio: 1899 },
-    { descripcion: "Silla ergonómica de oficina", precio: 650 },
-  ];
-  const item = items[Math.floor(Math.random() * items.length)];
+export async function simularCompraCompras(
+  descripcion = "Laptop Lenovo ThinkPad E14 Gen 5",
+  precio = 3999,
+): Promise<{ ok: boolean; mensaje: string }> {
+  const total = Number(precio).toFixed(2);
   const hoy = new Date().toISOString().slice(0, 10);
-  const total = item.precio.toFixed(2);
 
   const payload = {
     version: "1.0",
@@ -267,7 +263,7 @@ export async function simularCompraCompras(): Promise<{ ok: boolean; mensaje: st
       lineas: [
         {
           item: 1,
-          descripcion: item.descripcion,
+          descripcion,
           unidad: "NIU",
           cantidad: "1.000",
           precio_unitario: total,
@@ -294,7 +290,7 @@ export async function simularCompraCompras(): Promise<{ ok: boolean; mensaje: st
         : json?.alta_pendiente_id || "";
     return {
       ok: true,
-      mensaje: `Evento compra.registrada procesado: ${item.descripcion} registrado como ${codigos || "nuevo activo"}.`,
+      mensaje: `Evento compra.registrada procesado: ${descripcion} registrado como ${codigos || "nuevo activo"}.`,
     };
   } catch {
     return {
