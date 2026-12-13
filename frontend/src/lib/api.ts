@@ -16,7 +16,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/a
 /**
  * Función auxiliar para realizar peticiones HTTP con timeout y control de errores.
  */
-async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 3000): Promise<Response> {
+async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutMs = 90000): Promise<Response> {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -41,7 +41,7 @@ async function fetchWithTimeout(url: string, options: RequestInit = {}, timeoutM
  */
 export async function checkBackendHealth(): Promise<{ online: boolean; message: string }> {
   try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/health`, { method: "GET", cache: "no-store" }, 2000);
+    const res = await fetchWithTimeout(`${API_BASE_URL}/health`, { method: "GET", cache: "no-store" }, 60000);
     if (res.ok) {
       return { online: true, message: "API Backend Conectada" };
     }
@@ -203,4 +203,104 @@ export async function createActivo(dto: CreateActivoDto): Promise<ApiResult<Acti
     isMock: false,
     message: "Activo registrado exitosamente en la base de datos.",
   };
+}
+
+/**
+ * 6. Demostración de integración: emula un evento "compra.registrada"
+ * enviado por el módulo de Compras (POST /compras/eventos).
+ * Genera un evento nuevo (UUID) para que cada clic cree un activo distinto.
+ */
+export interface ResultadoEventoDemo {
+  aceptado: boolean;
+  activos?: string[];
+  alta_pendiente_id?: string | null;
+  reserva_alta_id?: string;
+}
+
+export async function simularCompraCompras(): Promise<{ ok: boolean; mensaje: string }> {
+  const items = [
+    { descripcion: "Laptop Lenovo ThinkPad E14 Gen 5", precio: 3999 },
+    { descripcion: "Monitor Dell 24\" P2422H", precio: 899 },
+    { descripcion: "Impresora multifuncional HP LaserJet M428", precio: 1899 },
+    { descripcion: "Silla ergonómica de oficina", precio: 650 },
+  ];
+  const item = items[Math.floor(Math.random() * items.length)];
+  const hoy = new Date().toISOString().slice(0, 10);
+  const total = item.precio.toFixed(2);
+
+  const payload = {
+    version: "1.0",
+    tipo: "compra.registrada",
+    evento_id: crypto.randomUUID(),
+    emitido_en: new Date().toISOString(),
+    empresa: {
+      id: "emp-prueba",
+      razon_social: "Empresa de Prueba UNSA S.A.C.",
+      ruc: "20123456789",
+      es_prueba: true,
+    },
+    comprobante: {
+      id: crypto.randomUUID(),
+      numero: String(Math.floor(10000000 + Math.random() * 89999999)),
+      tipo_comprobante: "01",
+      serie: "FDEM",
+      clave_documental: "01-FDEM-DEMO",
+      periodo: hoy.slice(0, 7).replace("-", ""),
+      fecha_emision: hoy,
+      moneda: "PEN",
+      total,
+      clasificacion: { descripcion: "Activos fijos", codigo: "2" },
+      estado: "R",
+      registrado_por: "T-001",
+    },
+    proveedor: {
+      id: crypto.randomUUID(),
+      tipo_documento: "6",
+      numero_documento: "20512345678",
+      nombre: "Tecnología y Equipos del Sur S.A.C.",
+    },
+    orden_compra: { id: crypto.randomUUID(), numero: "OC-DEMO" },
+    activo: {
+      moneda: "PEN",
+      requiere_alta: true,
+      costo_adquisicion: total,
+      lineas: [
+        {
+          item: 1,
+          descripcion: item.descripcion,
+          unidad: "NIU",
+          cantidad: "1.000",
+          precio_unitario: total,
+          valor_linea: total,
+        },
+      ],
+    },
+  };
+
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/compras/eventos`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const json = (await res.json().catch(() => null)) as
+      | (ResultadoEventoDemo & { mensaje?: string })
+      | null;
+    if (!res.ok) {
+      return { ok: false, mensaje: json?.mensaje || `Error del servidor (${res.status})` };
+    }
+    const codigos =
+      json?.activos && json.activos.length > 0
+        ? json.activos.join(", ")
+        : json?.alta_pendiente_id || "";
+    return {
+      ok: true,
+      mensaje: `Evento compra.registrada procesado: ${item.descripcion} registrado como ${codigos || "nuevo activo"}.`,
+    };
+  } catch {
+    return {
+      ok: false,
+      mensaje:
+        "No se pudo conectar con la API (si estaba dormida, espera ~1 minuto e intenta de nuevo).",
+    };
+  }
 }

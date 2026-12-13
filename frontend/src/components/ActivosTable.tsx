@@ -16,9 +16,10 @@ import {
   AlertCircle,
   X,
   Loader2,
+  Zap,
 } from "lucide-react";
 import { ActivoFijo, ClaseActivo } from "@/lib/types";
-import { getActivos, getClasesActivos } from "@/lib/api";
+import { getActivos, getClasesActivos, simularCompraCompras } from "@/lib/api";
 import { ActivoDetailModal } from "./ActivoDetailModal";
 import { ActivoCreateModal } from "./ActivoCreateModal";
 
@@ -39,6 +40,10 @@ export function ActivosTable() {
 
   // Notification Toast state
   const [toast, setToast] = useState<{ message: string; isMock: boolean } | null>(null);
+
+  // Demo integración con Compras
+  const [demoLoading, setDemoLoading] = useState(false);
+  const [demoMsg, setDemoMsg] = useState<{ ok: boolean; mensaje: string } | null>(null);
 
   // Cargar clases
   useEffect(() => {
@@ -63,6 +68,19 @@ export function ActivosTable() {
   const handleCreateSuccess = (nuevo: ActivoFijo, isMock: boolean, msg: string) => {
     setToast({ message: msg, isMock });
     loadActivos();
+  };
+
+  // Demostración: Compras envía compra.registrada a esta API
+  const handleDemoCompras = async () => {
+    setDemoLoading(true);
+    setDemoMsg(null);
+    const res = await simularCompraCompras();
+    setDemoMsg(res);
+    setDemoLoading(false);
+    if (res.ok) {
+      if (page !== 1) setPage(1);
+      else await loadActivos();
+    }
   };
 
   // KPIs
@@ -162,6 +180,66 @@ export function ActivosTable() {
           <p className="text-xs text-[var(--muted)] mt-1">Situación &apos;P&apos; (alta pendiente de V°B°)</p>
         </div>
       </div>
+
+      {/* Demo integración con Compras */}
+      <div className="p-4 rounded-xl border border-dashed border-[var(--accent)]/40 bg-[var(--surface)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-start gap-3">
+          <Zap className="w-4 h-4 text-[var(--accent)] mt-0.5 shrink-0" />
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--accent)]">
+              Demostración · Integración con Compras
+            </p>
+            <p className="text-xs text-[var(--muted)] mt-1">
+              Emula el evento <code className="font-mono">compra.registrada</code> que envía el
+              módulo de Compras a <code className="font-mono">POST /compras/eventos</code>. El
+              activo se registra automáticamente y aparece en el catálogo.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleDemoCompras}
+          disabled={demoLoading}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-[var(--accent)] text-[var(--accent)] text-xs font-semibold hover:bg-[var(--accent)] hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shrink-0"
+        >
+          {demoLoading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Procesando compra...</span>
+            </>
+          ) : (
+            <>
+              <Zap className="w-4 h-4" />
+              <span>Simular compra de Compras</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {demoMsg && (
+        <div
+          className={`p-3.5 rounded-xl border flex items-center justify-between text-xs ${
+            demoMsg.ok
+              ? "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-200 dark:border-emerald-800"
+              : "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800"
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            {demoMsg.ok ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            )}
+            <span>{demoMsg.mensaje}</span>
+          </div>
+          <button
+            onClick={() => setDemoMsg(null)}
+            className="p-1 rounded text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Filters Bar */}
       <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] flex flex-col sm:flex-row items-center justify-between gap-4">
