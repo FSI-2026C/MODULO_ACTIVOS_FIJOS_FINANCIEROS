@@ -1,5 +1,7 @@
 # Modulo de Control de Activos Fijos (ERP)
 
+![CI](https://github.com/FSI-2026C/MODULO_ACTIVOS_FIJOS_FINANCIEROS/actions/workflows/ci.yml/badge.svg)
+
 Stack: PostgreSQL (`ple_sunat`, esquema `ple`) · Supabase + NestJS · API REST · Next.js · Docker · monolito modular
 
 ## Estructura
