@@ -32,6 +32,10 @@ export class DatabaseService implements OnModuleDestroy {
     this.pool.on('connect', (client) => {
       client.query('SET search_path TO ple, public').catch(() => {});
     });
+    // Si la BD se corta o Supabase la pausa, el error del pool no debe tumbar la API.
+    this.pool.on('error', (err) => {
+      console.error('Error del pool de PostgreSQL:', err.message);
+    });
   }
 
   query<T extends pg.QueryResultRow = any>(text: string, params?: unknown[]) {
