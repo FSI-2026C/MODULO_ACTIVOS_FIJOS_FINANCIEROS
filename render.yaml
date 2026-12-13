@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: activos-fijos-api
+    runtime: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: node dist/main
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DB_SSL
+        value: "true"
+      # Completar en el panel de Render (secreto): cadena del Session pooler de Supabase
+      - key: DATABASE_URL
+        sync: false
+      # Completar si se integra contra una API pública de Compras
+      - key: COMPRAS_URL
+        sync: false
+      - key: CLASE_ACTIVO_DEFAULT
+        value: OTR
+      - key: EMPRESA_CODIGO
+        value: emp-prueba
+      - key: USUARIO_CODIGO
+        value: T-001
