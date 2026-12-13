@@ -171,6 +171,11 @@ export async function createActivo(dto: CreateActivoDto): Promise<ApiResult<Acti
     fecha_adquisicion: dto.fecha_adquisicion,
     costo_adquisicion: parseFloat(dto.costo_adquisicion).toFixed(2),
     valor_residual: dto.valor_residual ? parseFloat(dto.valor_residual).toFixed(2) : "0.00",
+    vida_util_meses: dto.vida_util_meses,
+    tasa_tributaria:
+      dto.tasa_tributaria !== undefined && dto.tasa_tributaria !== ""
+        ? parseFloat(dto.tasa_tributaria).toFixed(2)
+        : undefined,
     metodo_depreciacion: dto.metodo_depreciacion || "1",
     tipo_activo_fijo: dto.tipo_activo_fijo || "1",
     estado_activo_fijo: dto.estado_activo_fijo || "9",

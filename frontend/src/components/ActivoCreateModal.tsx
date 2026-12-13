@@ -25,6 +25,8 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
   );
   const [costoAdquisicion, setCostoAdquisicion] = useState("");
   const [valorResidual, setValorResidual] = useState("0.00");
+  const [vidaUtil, setVidaUtil] = useState("");
+  const [tasaDepreciacion, setTasaDepreciacion] = useState("0.00");
   const [marca, setMarca] = useState("");
   const [modelo, setModelo] = useState("");
   const [seriePlaca, setSeriePlaca] = useState("");
@@ -41,6 +43,14 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
       setLoadingClases(false);
     });
   }, [isOpen]);
+
+  // Precarga vida útil y tasa desde la clase SUNAT (el usuario puede ajustarlas)
+  useEffect(() => {
+    const c = clases.find((x) => x.clase_activo_id === Number(claseId));
+    if (!c) return;
+    setVidaUtil(c.vida_util_meses ? String(c.vida_util_meses) : "");
+    setTasaDepreciacion(String(Number(c.tasa_tributaria_max ?? 0)));
+  }, [claseId, clases]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -83,6 +93,17 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
       return;
     }
 
+    const parsedVida = vidaUtil === "" ? null : parseInt(vidaUtil, 10);
+    if (selectedClaseObj?.depreciable && (!parsedVida || parsedVida <= 0)) {
+      setFormError("Ingrese una vida útil válida en meses (mayor a 0).");
+      return;
+    }
+    const parsedTasa = parseFloat(tasaDepreciacion);
+    if (!Number.isFinite(parsedTasa) || parsedTasa < 0 || parsedTasa > 100) {
+      setFormError("La tasa de depreciación anual debe estar entre 0% y 100%.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -93,6 +114,8 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
         fecha_adquisicion: fechaAdquisicion,
         costo_adquisicion: parsedCosto.toFixed(2),
         valor_residual: (parseFloat(valorResidual) || 0).toFixed(2),
+        vida_util_meses: parsedVida ?? undefined,
+        tasa_tributaria: parsedTasa.toFixed(2),
         metodo_depreciacion: "1", // Línea Recta (SUNAT)
         tipo_activo_fijo: "1",
         estado_activo_fijo: "9", // Resto de activos
@@ -108,6 +131,8 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
       setDescripcion("");
       setCostoAdquisicion("");
       setValorResidual("0.00");
+      setVidaUtil(selectedClaseObj?.vida_util_meses ? String(selectedClaseObj.vida_util_meses) : "");
+      setTasaDepreciacion(String(Number(selectedClaseObj?.tasa_tributaria_max ?? 0)));
       setMarca("");
       setModelo("");
       setSeriePlaca("");
@@ -213,24 +238,60 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
               </div>
             </div>
 
-            {/* Info tributaria automática */}
-            {selectedClaseObj && (
-              <div className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]/60 text-xs text-[var(--muted)] flex items-center justify-between">
-                <span>
-                  Vida Útil Legal:{" "}
-                  <strong className="text-[var(--foreground)]">
-                    {selectedClaseObj.vida_util_meses
-                      ? `${selectedClaseObj.vida_util_meses} meses`
-                      : "No depreciable"}
-                  </strong>
-                </span>
-                <span>
-                  Tasa Depreciación Anual:{" "}
-                  <strong className="text-[var(--foreground)]">{selectedClaseObj.tasa_tributaria_max}%</strong>
-                </span>
-                <span className="hidden sm:inline">Método: Línea Recta</span>
+            {/* Parámetros de depreciación (precargados desde la clase SUNAT, editables) */}
+            <div className="p-3 rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)]/60 space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">
+                Parámetros de Depreciación
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">
+                    Vida Útil (meses) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="120"
+                    value={vidaUtil}
+                    onChange={(e) => setVidaUtil(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] tabular-nums focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">
+                    Tasa Anual (%) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    value={tasaDepreciacion}
+                    onChange={(e) => setTasaDepreciacion(e.target.value)}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] tabular-nums focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">
+                    Método
+                  </label>
+                  <div className="px-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]">
+                    Línea Recta (SUNAT)
+                  </div>
+                </div>
               </div>
-            )}
+              {selectedClaseObj && (
+                <p className="text-[10px] text-[var(--muted)]">
+                  Referencia SUNAT para {selectedClaseObj.codigo}:{" "}
+                  {selectedClaseObj.vida_util_meses
+                    ? `${selectedClaseObj.vida_util_meses} meses`
+                    : "no depreciable"}{" "}
+                  · tasa máxima {selectedClaseObj.tasa_tributaria_max}%. Puede ajustar ambos valores
+                  para la empresa; quedarán guardados en la ficha del activo.
+                </p>
+              )}
+            </div>
 
             {/* Costos */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

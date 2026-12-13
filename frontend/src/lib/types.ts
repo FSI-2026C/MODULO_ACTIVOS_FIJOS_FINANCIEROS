@@ -45,6 +45,8 @@ export interface CreateActivoDto {
   fecha_adquisicion: string; // AAAA-MM-DD
   costo_adquisicion: string; // "6000.00"
   valor_residual?: string;
+  vida_util_meses?: number;
+  tasa_tributaria?: string;
   metodo_depreciacion?: string;
   tipo_activo_fijo?: string;
   estado_activo_fijo?: string;
