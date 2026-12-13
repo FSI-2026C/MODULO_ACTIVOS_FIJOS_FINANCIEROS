@@ -5,5 +5,6 @@ import { ActivosFijosService } from './activos-fijos.service.js';
 @Module({
   controllers: [ActivosFijosController],
   providers: [ActivosFijosService],
+  exports: [ActivosFijosService],
 })
 export class ActivosFijosModule {}

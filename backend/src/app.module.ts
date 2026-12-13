@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthController } from './health.controller.js';
 import { ActivosFijosModule } from './modules/activos-fijos/activos-fijos.module.js';
+import { IntegracionModule } from './modules/integracion/integracion.module.js';
 
 @Module({
   imports: [
@@ -10,6 +11,7 @@ import { ActivosFijosModule } from './modules/activos-fijos/activos-fijos.module
     ConfigModule.forRoot({ isGlobal: true }),
     DatabaseModule,
     ActivosFijosModule,
+    IntegracionModule,
   ],
   controllers: [HealthController],
 })
