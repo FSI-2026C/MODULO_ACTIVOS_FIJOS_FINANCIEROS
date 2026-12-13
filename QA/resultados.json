@@ -1,0 +1,1324 @@
+{
+ "meta": {
+  "fecha": "2026-11-26 21:46:59",
+  "peticiones_http": 334,
+  "total_pruebas": 131,
+  "resumen": {
+   "PASA": 103,
+   "FALLA": 15,
+   "OBSERVACION": 13
+  }
+ },
+ "resultados": [
+  {
+   "id": "HC-01",
+   "cat": "1. Health check",
+   "titulo": "GET /health responde 200 con estado ok",
+   "esperado": "200 {estado:ok, base_datos:ok}",
+   "estado": "PASA",
+   "obtenido": "HTTP 200 {\"estado\":\"ok\",\"base_datos\":\"ok\"}",
+   "evidencia": "GET /health  => 200 {\"estado\":\"ok\",\"base_datos\":\"ok\"}",
+   "sev": ""
+  },
+  {
+   "id": "HC-02",
+   "cat": "1. Health check",
+   "titulo": "Health devuelve Content-Type application/json",
+   "esperado": "application/json",
+   "estado": "PASA",
+   "obtenido": "application/json; charset=utf-8",
+   "evidencia": "GET /health  => 200 {\"estado\":\"ok\",\"base_datos\":\"ok\"}",
+   "sev": ""
+  },
+  {
+   "id": "CL-01",
+   "cat": "2. GET /activos-fijos/clases",
+   "titulo": "Lista las 7 clases vigentes del catalogo",
+   "esperado": "200 con data de 7 clases",
+   "estado": "PASA",
+   "obtenido": "HTTP 200, 7 clases",
+   "evidencia": "GET /activos-fijos/clases  => 200 {\"data\":[{\"clase_activo_id\":1,\"codigo\":\"TER\",\"nombre\":\"Terrenos\",\"cuenta_activo\":\"33\",\"cuenta_depreciacion\":\"39\",\"cuenta_gasto\":\"68\",\"depreciable\":false,\"vida_util_meses\":null,\"tasa_tributaria_max\":\"0.00\"},{\"clase_activo...",
+   "sev": ""
+  },
+  {
+   "id": "CL-02",
+   "cat": "2. GET /activos-fijos/clases",
+   "titulo": "Cada clase expone los 9 campos del contrato",
+   "esperado": "9 campos por clase",
+   "estado": "PASA",
+   "obtenido": "clases con campos faltantes: []",
+   "evidencia": "GET /activos-fijos/clases  => 200 {\"data\":[{\"clase_activo_id\":1,\"codigo\":\"TER\",\"nombre\":\"Terrenos\",\"cuenta_activo\":\"33\",\"cuenta_depreciacion\":\"39\",\"cuenta_gasto\":\"68\",\"depreciable\":false,\"vida_util_meses\":null,\"tasa_tributaria_max\":\"0.00\"},{\"clase_activo...",
+   "sev": ""
+  },
+  {
+   "id": "CL-03",
+   "cat": "2. GET /activos-fijos/clases",
+   "titulo": "Clases ordenadas por clase_activo_id",
+   "esperado": "orden ascendente",
+   "estado": "PASA",
+   "obtenido": "ids=[1, 2, 3, 4, 5, 6, 7]",
+   "evidencia": "GET /activos-fijos/clases  => 200 {\"data\":[{\"clase_activo_id\":1,\"codigo\":\"TER\",\"nombre\":\"Terrenos\",\"cuenta_activo\":\"33\",\"cuenta_depreciacion\":\"39\",\"cuenta_gasto\":\"68\",\"depreciable\":false,\"vida_util_meses\":null,\"tasa_tributaria_max\":\"0.00\"},{\"clase_activo...",
+   "sev": ""
+  },
+  {
+   "id": "CL-04",
+   "cat": "2. GET /activos-fijos/clases",
+   "titulo": "Valores de TER (no depreciable) y CMP (48 m / 25%) correctos",
+   "esperado": "TER no depreciable; CMP 48 y '25.00'",
+   "estado": "PASA",
+   "obtenido": "TER={'clase_activo_id': 1, 'codigo': 'TER', 'nombre': 'Terrenos', 'cuenta_activo': '33', 'cuenta_depreciacion': '39', 'cuenta_gasto': '68', 'depreciable': False, 'vida_util_meses': None, 'tasa_tributaria_max': '0.00'}, CMP vida=48 tasa=25.00",
+   "evidencia": "GET /activos-fijos/clases  => 200 {\"data\":[{\"clase_activo_id\":1,\"codigo\":\"TER\",\"nombre\":\"Terrenos\",\"cuenta_activo\":\"33\",\"cuenta_depreciacion\":\"39\",\"cuenta_gasto\":\"68\",\"depreciable\":false,\"vida_util_meses\":null,\"tasa_tributaria_max\":\"0.00\"},{\"clase_activo...",
+   "sev": ""
+  },
+  {
+   "id": "CL-05",
+   "cat": "2. GET /activos-fijos/clases",
+   "titulo": "Una clase desactivada (activo=false) no se lista",
+   "esperado": "6 clases, sin OTR",
+   "estado": "PASA",
+   "obtenido": "codigos=['TER', 'EDI', 'MAQ', 'VEH', 'MUE', 'CMP']",
+   "evidencia": "GET /activos-fijos/clases  => 200 {\"data\":[{\"clase_activo_id\":1,\"codigo\":\"TER\",\"nombre\":\"Terrenos\",\"cuenta_activo\":\"33\",\"cuenta_depreciacion\":\"39\",\"cuenta_gasto\":\"68\",\"depreciable\":false,\"vida_util_meses\":null,\"tasa_tributaria_max\":\"0.00\"},{\"clase_activo...",
+   "sev": ""
+  },
+  {
+   "id": "LI-01",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Listado sin registros devuelve data vacio y total 0",
+   "esperado": "200 {data:[],page:1,limit:50,total:0}",
+   "estado": "PASA",
+   "obtenido": "HTTP 200 {\"data\":[],\"page\":1,\"limit\":50,\"total\":0}",
+   "evidencia": "GET /activos-fijos  => 200 {\"data\":[],\"page\":1,\"limit\":50,\"total\":0}",
+   "sev": ""
+  },
+  {
+   "id": "CR-01",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Alta con el ejemplo del README (campos minimos + marca/serie)",
+   "esperado": "201; AF-0001; situacion P; vida 48 y tasa 25.00 tomadas de la clase; defaults metodo=1 tipo=1 estado=9 residual=0.00",
+   "estado": "PASA",
+   "obtenido": "HTTP 201; discrepancias={}",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop Lenovo ThinkPad\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"marca\": \"Le... => 201 {\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenovo\",\"model...",
+   "sev": ""
+  },
+  {
+   "id": "CR-02",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Segundo alta genera el correlativo AF-0002",
+   "esperado": "AF-0002",
+   "estado": "PASA",
+   "obtenido": "codigo=AF-0002",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Monitor QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":2,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0002\",\"descripcion\":\"Monitor QA\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_p...",
+   "sev": ""
+  },
+  {
+   "id": "CR-03",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Alta con los 14 campos opcionales informados",
+   "esperado": "201 y todos los valores devueltos tal como se enviaron",
+   "estado": "PASA",
+   "obtenido": "discrepancias={}",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Equipo completo\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"marca\": \"HP\", \"mod... => 201 {\"activo_fijo_id\":3,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0003\",\"descripcion\":\"Equipo completo\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"HP\",\"modelo\":\"ProBook...",
+   "sev": ""
+  },
+  {
+   "id": "CR-04",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Alta de Terreno (clase no depreciable) queda sin vida util y tasa 0.00",
+   "esperado": "vida_util null, tasa '0.00'",
+   "estado": "PASA",
+   "obtenido": "vida=None tasa=0.00",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Terreno QA\", \"clase_activo_id\": 1, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"250000.00\"} => 201 {\"activo_fijo_id\":4,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0004\",\"descripcion\":\"Terreno QA\",\"clase_activo_id\":1,\"clase_codigo\":\"TER\",\"clase_nombre\":\"Terrenos\",\"marca\":null,\"modelo\":null,\"serie_placa\":null,\"fecha_adquisi...",
+   "sev": ""
+  },
+  {
+   "id": "CR-05",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Vida util y tasa enviadas por el cliente prevalecen sobre las de la clase",
+   "esperado": "36 y '30.00'",
+   "estado": "PASA",
+   "obtenido": "vida=36 tasa=30.00",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Override\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"vida_util_meses\": 36, \"ta... => 201 {\"activo_fijo_id\":5,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0005\",\"descripcion\":\"Override\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_pla...",
+   "sev": ""
+  },
+  {
+   "id": "CR-06",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Importe enviado como numero JSON (4500.5) se normaliza a '4500.50'",
+   "esperado": "'4500.50'",
+   "estado": "PASA",
+   "obtenido": "costo=4500.50",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Costo numerico\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": 4500.5} => 201 {\"activo_fijo_id\":6,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0006\",\"descripcion\":\"Costo numerico\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"ser...",
+   "sev": ""
+  },
+  {
+   "id": "CR-07",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Importe en el limite NUMERIC(14,2) (999999999999.99) es aceptado",
+   "esperado": "201",
+   "estado": "PASA",
+   "obtenido": "HTTP 201",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Costo maximo\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"999999999999.99\"} => 201 {\"activo_fijo_id\":7,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0007\",\"descripcion\":\"Costo maximo\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie...",
+   "sev": ""
+  },
+  {
+   "id": "CR-08",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Descripcion de exactamente 200 caracteres (limite) es aceptada",
+   "esperado": "201",
+   "estado": "PASA",
+   "obtenido": "HTTP 201",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX... => 201 {\"activo_fijo_id\":8,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0008\",\"descripcion\":\"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...",
+   "sev": ""
+  },
+  {
+   "id": "CR-09",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Acentos, ñ, CJK, emoji y comillas se guardan y devuelven sin alterar (UTF-8)",
+   "esperado": "texto identico",
+   "estado": "PASA",
+   "obtenido": "{\"activo_fijo_id\":9,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0009\",\"descripcion\":\"Cámara fotográfica ñandú - 日本語 😀 'comil...",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Cámara fotográfica ñandú - 日本語 😀 'comillas' \\\"dobles\\\"\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adqui... => 201 {\"activo_fijo_id\":9,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0009\",\"descripcion\":\"Cámara fotográfica ñandú - 日本語 😀 'comillas' \\\"dobles\\\"\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento d...",
+   "sev": ""
+  },
+  {
+   "id": "CR-10",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Campos no permitidos (situacion, id, codigo, fecha_registro) son ignorados (mass assignment)",
+   "esperado": "201; situacion P; id/codigo/fecha generados por el sistema",
+   "estado": "PASA",
+   "obtenido": "situacion=P id=10 cod=AF-0010",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Mass assignment\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"situacion\": \"A\", \"... => 201 {\"activo_fijo_id\":10,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0010\",\"descripcion\":\"Mass assignment\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"s...",
+   "sev": ""
+  },
+  {
+   "id": "CR-11",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "El correlativo es independiente por empresa (empresa 2 inicia en AF-0001)",
+   "esperado": "AF-0001",
+   "estado": "PASA",
+   "obtenido": "codigo=AF-0001",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 34, \"descripcion\": \"Activo empresa 2\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":11,\"empresa_id\":34,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Activo empresa 2\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,...",
+   "sev": ""
+  },
+  {
+   "id": "CR-12",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "30 altas simultaneas de la misma empresa: codigos unicos y consecutivos (advisory lock)",
+   "esperado": "30x201, AF-0001..AF-0030 sin repetidos ni huecos",
+   "estado": "PASA",
+   "obtenido": "status=[201]; codigos unicos=30/30; correlativo sin huecos=True",
+   "evidencia": "30 POST simultaneos a empresa 35 => [201]; codigos AF-0001..AF-0030",
+   "sev": ""
+  },
+  {
+   "id": "CR-13",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Cada alta genera su registro de auditoria (operacion I)",
+   "esperado": "1 fila en auditoria_activo",
+   "estado": "PASA",
+   "obtenido": "filas de auditoria 'I' para el activo 1: 1",
+   "evidencia": "SELECT en auditoria_activo => 1",
+   "sev": ""
+  },
+  {
+   "id": "CR-14",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "La respuesta del POST coincide exactamente con el GET /:id del mismo activo",
+   "esperado": "cuerpos identicos",
+   "estado": "PASA",
+   "obtenido": "respuesta del POST == respuesta del GET /:id",
+   "evidencia": "GET /activos-fijos/42  => 200 {\"activo_fijo_id\":42,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0011\",\"descripcion\":\"Consistencia\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"seri...",
+   "sev": ""
+  },
+  {
+   "id": "CR-15",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Intento de inyeccion SQL en descripcion se guarda como texto; la tabla sigue intacta",
+   "esperado": "201, texto literal, tabla existe",
+   "estado": "PASA",
+   "obtenido": "HTTP 201; tabla existe=t; texto guardado literal",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"x'); DROP TABLE ple.activo_fijo; --\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":43,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0012\",\"descripcion\":\"x'); DROP TABLE ple.activo_fijo; --\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":n...",
+   "sev": ""
+  },
+  {
+   "id": "CR-16",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Payload XSS en descripcion se almacena literal (el API no ejecuta HTML)",
+   "esperado": "texto literal en JSON",
+   "estado": "PASA",
+   "obtenido": "El API guarda y devuelve el texto sin escapar (es JSON); el frontend DEBE escapar al renderizar",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"<script>alert(1)</script>\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":44,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0013\",\"descripcion\":\"<script>alert(1)</script>\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"model...",
+   "sev": ""
+  },
+  {
+   "id": "CR-17",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "Claves __proto__/constructor en el JSON no afectan al servidor (prototype pollution)",
+   "esperado": "201 sin efectos secundarios",
+   "estado": "PASA",
+   "obtenido": "HTTP 201 y luego 201",
+   "evidencia": "POST /activos-fijos <- {\"__proto__\":{\"admin\":true},\"constructor\":{\"x\":1},\"empresa_id\":1,\"descripcion\":\"Proto\",\"clase_activo_id\":6,\"fecha_adquisicion\":\"2026-11-01\",\"costo_adquisicion\":... => 201 {\"activo_fijo_id\":45,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0014\",\"descripcion\":\"Proto\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_placa...",
+   "sev": ""
+  },
+  {
+   "id": "CR-18",
+   "cat": "4. POST /activos-fijos (casos validos)",
+   "titulo": "El correlativo supera 4 digitos sin romperse (AF-9999 -> AF-10000)",
+   "esperado": "AF-10000",
+   "estado": "PASA",
+   "obtenido": "codigo=AF-10000",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 34, \"descripcion\": \"Despues de 9999\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":48,\"empresa_id\":34,\"codigo_patrimonial\":\"AF-10000\",\"descripcion\":\"Despues de 9999\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,...",
+   "sev": ""
+  },
+  {
+   "id": "NG-01",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Body vacio {} se rechaza listando los 5 campos obligatorios",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"empresa_id\",\"descripcion\",\"clase_activo_id\",\"fecha_adquisicion\",\"costo_adquisicion\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-02",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Falta el campo obligatorio empresa_id",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"empresa_id\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-03",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Falta el campo obligatorio descripcion",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"descripcion\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-04",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Falta el campo obligatorio clase_activo_id",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"clase_activo_id\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-05",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Falta el campo obligatorio fecha_adquisicion",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"fecha_adquisicion\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-06",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Falta el campo obligatorio costo_adquisicion",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\"} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"costo_adquisicion\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-07",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Obligatorios enviados como null",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": null, \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": null} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"descripcion\",\"costo_adquisicion\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-08",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Obligatorio enviado como cadena vacia",
+   "esperado": "400 DATOS_FALTANTES",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATOS_FALTANTES",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATOS_FALTANTES\",\"mensaje\":\"Faltan datos obligatorios\",\"detalle\":{\"campos\":[\"descripcion\"]}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-09",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Body es un arreglo JSON []",
+   "esperado": "400 SOLICITUD_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 SOLICITUD_INVALIDA",
+   "evidencia": "POST /activos-fijos <- [] => 400 {\"codigo\":\"SOLICITUD_INVALIDA\",\"mensaje\":\"Se esperaba un objeto JSON\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "NG-10",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "POST sin body ni Content-Type",
+   "esperado": "400 con cuerpo {codigo,mensaje,detalle}",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 SOLICITUD_INVALIDA",
+   "evidencia": "POST /activos-fijos  => 400 {\"codigo\":\"SOLICITUD_INVALIDA\",\"mensaje\":\"Se esperaba un objeto JSON\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "NG-11",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "JSON malformado devuelve error en el formato del contrato (sin HTML ni stack trace)",
+   "esperado": "400 {codigo,mensaje,detalle}",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 Content-Type=application/json; charset=utf-8; JSON contrato=True; stack trace expuesto=False",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, => 400 {\"codigo\":\"SOLICITUD_INVALIDA\",\"mensaje\":\"Expected double-quoted property name in JSON at position 17 (line 1 column 18)\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "NG-12",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Body de ~200 KB (supera el limite de 100 KB) se rechaza con 413/400 en formato del contrato",
+   "esperado": "413/400 {codigo,mensaje,detalle}",
+   "estado": "PASA",
+   "obtenido": "HTTP 413 Content-Type=application/json; charset=utf-8; JSON contrato=True",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZ... => 413 {\"codigo\":\"ERROR\",\"mensaje\":\"request entity too large\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "NG-13",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Body JSON primitivo (\"texto\")",
+   "esperado": "400 en formato del contrato",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 SOLICITUD_INVALIDA",
+   "evidencia": "POST /activos-fijos <- \"texto\" => 400 {\"codigo\":\"SOLICITUD_INVALIDA\",\"mensaje\":\"Unexpected token '\\\"', \\\"\\\"texto\\\"\\\" is not valid JSON\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "NG-14",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "empresa_id inexistente (9999)",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 9999, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_empresa\",\"columna\":null,\"detalle\":\"Key (empresa_id)=(9999) is not present in table \\\"empresa...",
+   "sev": ""
+  },
+  {
+   "id": "NG-15",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "empresa_id no numerico (\"abc\")",
+   "esperado": "400 (no 500)",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": \"abc\", \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"invalid input syntax for type integer: \\\"abc\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-16",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "empresa_id decimal (1.5)",
+   "esperado": "400 (no 500)",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1.5, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"invalid input syntax for type integer: \\\"1.5\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-17",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "empresa_id fuera de rango INTEGER (99999999999)",
+   "esperado": "400 (no 500)",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 99999999999, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"value \\\"99999999999\\\" is out of range for type integer\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-18",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "empresa_id con inyeccion SQL (\"1; DROP TABLE x\")",
+   "esperado": "400 (no 500)",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": \"1; DROP TABLE ple.activo_fijo\", \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.... => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"invalid input syntax for type integer: \\\"1; DROP TABLE ple.activo_fijo\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-19",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "clase_activo_id inexistente (999)",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 999, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_clase\",\"columna\":null,\"detalle\":\"Key (clase_activo_id)=(999) is not present in table \\\"clase...",
+   "sev": ""
+  },
+  {
+   "id": "NG-20",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Alta con una clase desactivada (activo=false)",
+   "esperado": "400/409: la clase ya no esta vigente",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201 ",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Clase inactiva\", \"clase_activo_id\": 7, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":51,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0016\",\"descripcion\":\"Clase inactiva\",\"clase_activo_id\":7,\"clase_codigo\":\"OTR\",\"clase_nombre\":\"Otros activos fijos\",\"marca\":null,\"modelo\":null,\"serie_placa\":nul... (clase OTR desactivada temporalmente; el catalogo /clases ya no la lista)",
+   "sev": "Media"
+  },
+  {
+   "id": "NG-21",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_adquisicion en formato dd/mm/aaaa",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"01/11/2026\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"El campo fecha_adquisicion debe tener el formato AAAA-MM-DD\",\"detalle\":{\"campo\":\"fecha_adquisicion\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-22",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_adquisicion inexistente (2026-02-30)",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-02-30\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"date/time field value out of range: \\\"2026-02-30\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-23",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_adquisicion con mes 13",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-13-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"date/time field value out of range: \\\"2026-13-01\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-24",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_adquisicion numerica (20261101)",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": 20261101, \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"El campo fecha_adquisicion debe tener el formato AAAA-MM-DD\",\"detalle\":{\"campo\":\"fecha_adquisicion\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-25",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_adquisicion con hora (2026-11-01T00:00:00)",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01T00:00:00\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"El campo fecha_adquisicion debe tener el formato AAAA-MM-DD\",\"detalle\":{\"campo\":\"fecha_adquisicion\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-26",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_adquisicion en el futuro (2030-01-01)",
+   "esperado": "Rechazar o advertir: un bien aun no adquirido no es activo fijo",
+   "estado": "OBSERVACION",
+   "obtenido": "HTTP 201  (creado AF-0017)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2030-01-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":52,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0017\",\"descripcion\":\"Laptop QA\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_p...",
+   "sev": "Baja"
+  },
+  {
+   "id": "NG-27",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion = 0",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"0\"} => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_costo\",\"detalle\":{\"restriccion\":\"ck_af_costo\",\"columna\":null,\"detalle\":\"Failing row contains (53, 1, AF-0018, Laptop QA, 6, null, null, null, 2026-11-01...",
+   "sev": ""
+  },
+  {
+   "id": "NG-28",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion negativo",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"-100\"} => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_costo\",\"detalle\":{\"restriccion\":\"ck_af_costo\",\"columna\":null,\"detalle\":\"Failing row contains (54, 1, AF-0018, Laptop QA, 6, null, null, null, 2026-11-01...",
+   "sev": ""
+  },
+  {
+   "id": "NG-29",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion no numerico (\"abc\")",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"abc\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"invalid input syntax for type numeric: \\\"abc\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-30",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion = \"NaN\"",
+   "esperado": "400: no es un importe valido",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0018)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"NaN\"} => 201 {\"activo_fijo_id\":55,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0018\",\"descripcion\":\"Laptop QA\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_p...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-31",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion = \"Infinity\"",
+   "esperado": "400 (no 500)",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"Infinity\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"numeric field overflow\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":\"A field with precision 14, scale 2 cannot hold an infinite value.\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-32",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion desbordado (1000000000000.00, 13 enteros)",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"1000000000000.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"numeric field overflow\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":\"A field with precision 14, scale 2 must round to an absolute value less than 10^12.\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-33",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "costo_adquisicion con 3 decimales (\"100.999\")",
+   "esperado": "400, o rechazo explicito; no redondear en silencio",
+   "estado": "OBSERVACION",
+   "obtenido": "HTTP 201  (creado AF-0019)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"100.999\"} => 201 {\"activo_fijo_id\":56,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0019\",\"descripcion\":\"Laptop QA\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_p...",
+   "sev": "Baja"
+  },
+  {
+   "id": "NG-34",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "valor_residual igual al costo",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"valor_residual\": \"4500.0... => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_costo\",\"detalle\":{\"restriccion\":\"ck_af_costo\",\"columna\":null,\"detalle\":\"Failing row contains (57, 1, AF-0020, Laptop QA, 6, null, null, null, 2026-11-01...",
+   "sev": ""
+  },
+  {
+   "id": "NG-35",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "valor_residual mayor al costo",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"valor_residual\": \"9000.0... => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_costo\",\"detalle\":{\"restriccion\":\"ck_af_costo\",\"columna\":null,\"detalle\":\"Failing row contains (58, 1, AF-0020, Laptop QA, 6, null, null, null, 2026-11-01...",
+   "sev": ""
+  },
+  {
+   "id": "NG-36",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "valor_residual negativo",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"valor_residual\": \"-1\"} => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_costo\",\"detalle\":{\"restriccion\":\"ck_af_costo\",\"columna\":null,\"detalle\":\"Failing row contains (59, 1, AF-0020, Laptop QA, 6, null, null, null, 2026-11-01...",
+   "sev": ""
+  },
+  {
+   "id": "NG-37",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "fecha_inicio_uso anterior a fecha_adquisicion",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"fecha_inicio_uso\": \"2026... => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_fechas\",\"detalle\":{\"restriccion\":\"ck_af_fechas\",\"columna\":null,\"detalle\":\"Failing row contains (60, 1, AF-0020, Laptop QA, 6, null, null, null, 2026-11-...",
+   "sev": ""
+  },
+  {
+   "id": "NG-38",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "vida_util_meses = 0",
+   "esperado": "400: la vida util debe ser mayor a 0",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0020 con vida_util_meses=0)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"QA vida util cero\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"vida_util_meses\"... => 201 {\"activo_fijo_id\":61,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0020\",\"descripcion\":\"QA vida util cero\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-39",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "vida_util_meses negativo (-12)",
+   "esperado": "400: la vida util debe ser mayor a 0",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0021)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"vida_util_meses\": -12} => 201 {\"activo_fijo_id\":62,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0021\",\"descripcion\":\"Laptop QA\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_p...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-40",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "vida_util_meses fuera de rango SMALLINT (32768)",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"vida_util_meses\": 32768} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"value \\\"32768\\\" is out of range for type smallint\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-41",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "vida_util_meses decimal (12.5)",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"vida_util_meses\": 12.5} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"invalid input syntax for type smallint: \\\"12.5\\\"\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-42",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "tasa_tributaria mayor a 100 (101)",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"tasa_tributaria\": 101} => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_tasa\",\"detalle\":{\"restriccion\":\"ck_af_tasa\",\"columna\":null,\"detalle\":\"Failing row contains (63, 1, AF-0022, Laptop QA, 6, null, null, null, 2026-11-01, ...",
+   "sev": ""
+  },
+  {
+   "id": "NG-43",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "tasa_tributaria negativa (-1)",
+   "esperado": "400 REGLA_INCUMPLIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REGLA_INCUMPLIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"tasa_tributaria\": -1} => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_tasa\",\"detalle\":{\"restriccion\":\"ck_af_tasa\",\"columna\":null,\"detalle\":\"Failing row contains (64, 1, AF-0022, Laptop QA, 6, null, null, null, 2026-11-01, ...",
+   "sev": ""
+  },
+  {
+   "id": "NG-44",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "tasa_tributaria 90% en Edificios (maximo de la clase = 5%)",
+   "esperado": "400/409: no puede superar tasa_tributaria_max de la clase",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0022)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Edificio tasa excedida\", \"clase_activo_id\": 2, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"tasa_tribut... => 201 {\"activo_fijo_id\":65,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0022\",\"descripcion\":\"Edificio tasa excedida\",\"clase_activo_id\":2,\"clase_codigo\":\"EDI\",\"clase_nombre\":\"Edificios y construcciones\",\"marca\":null,\"modelo\":null,\"s...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-45",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "metodo_depreciacion inexistente ('Z')",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"metodo_depreciacion\": \"Z... => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_metodo\",\"columna\":null,\"detalle\":\"Key (metodo_depreciacion)=(Z) is not present in table \\\"me...",
+   "sev": ""
+  },
+  {
+   "id": "NG-46",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "metodo_depreciacion de 2 caracteres ('12')",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"metodo_depreciacion\": \"1... => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"value too long for type character(1)\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-47",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "tipo_activo_fijo inexistente ('7')",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"tipo_activo_fijo\": \"7\"} => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_tipo\",\"columna\":null,\"detalle\":\"Key (tipo_activo_fijo)=(7) is not present in table \\\"tipo_ac...",
+   "sev": ""
+  },
+  {
+   "id": "NG-48",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "estado_activo_fijo inexistente ('5')",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"estado_activo_fijo\": \"5\"... => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_estado\",\"columna\":null,\"detalle\":\"Key (estado_activo_fijo)=(5) is not present in table \\\"est...",
+   "sev": ""
+  },
+  {
+   "id": "NG-49",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "proveedor_id inexistente",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"proveedor_id\": 9999} => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_proveedor\",\"columna\":null,\"detalle\":\"Key (proveedor_id)=(9999) is not present in table \\\"ter...",
+   "sev": ""
+  },
+  {
+   "id": "NG-50",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "proveedor_id de un tercero que NO es proveedor (es_proveedor=false)",
+   "esperado": "400/409",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0023)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Proveedor invalido\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"proveedor_id\": ... => 201 {\"activo_fijo_id\":70,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0023\",\"descripcion\":\"Proveedor invalido\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null...",
+   "sev": "Media"
+  },
+  {
+   "id": "NG-51",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "area_id inexistente",
+   "esperado": "400 REFERENCIA_INVALIDA",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 REFERENCIA_INVALIDA",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"area_id\": 9999} => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_area\",\"columna\":null,\"detalle\":\"Key (area_id)=(9999) is not present in table \\\"area\\\".\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-52",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "area_id perteneciente a OTRA empresa",
+   "esperado": "400/409: el area debe ser de la misma empresa",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0024)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Area de otra empresa\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"area_id\": 34} => 201 {\"activo_fijo_id\":72,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0024\",\"descripcion\":\"Area de otra empresa\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":nu...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-53",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "ubicacion_id perteneciente a OTRA empresa",
+   "esperado": "400/409: la ubicacion debe ser de la misma empresa",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0025)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Ubicacion de otra empresa\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"ubicacio... => 201 {\"activo_fijo_id\":73,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0025\",\"descripcion\":\"Ubicacion de otra empresa\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"model...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-54",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "custodio_id (trabajador) perteneciente a OTRA empresa",
+   "esperado": "400/409: el custodio debe ser de la misma empresa",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0026)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Custodio de otra empresa\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"custodio_... => 201 {\"activo_fijo_id\":74,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0026\",\"descripcion\":\"Custodio de otra empresa\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo...",
+   "sev": "Alta"
+  },
+  {
+   "id": "NG-55",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "descripcion de 201 caracteres",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD... => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"value too long for type character varying(200)\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-56",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "descripcion compuesta solo por espacios",
+   "esperado": "400: descripcion obligatoria",
+   "estado": "FALLA",
+   "obtenido": "HTTP 201  (creado AF-0027)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"     \", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":75,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0027\",\"descripcion\":\"     \",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_placa...",
+   "sev": "Media"
+  },
+  {
+   "id": "NG-57",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "descripcion enviada como numero (123)",
+   "esperado": "400: se esperaba texto",
+   "estado": "OBSERVACION",
+   "obtenido": "HTTP 201  (creado AF-0028)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": 123, \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":76,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0028\",\"descripcion\":\"123\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie_placa\":...",
+   "sev": "Baja"
+  },
+  {
+   "id": "NG-58",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "descripcion enviada como objeto {}",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": {\"a\": 1}, \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"El campo descripcion tiene un valor no válido\",\"detalle\":{\"campo\":\"descripcion\"}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-59",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "marca de 61 caracteres",
+   "esperado": "400 DATO_INVALIDO",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"marca\": \"MMMMMMMMMMMMMMM... => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"value too long for type character varying(60)\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-60",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "descripcion con caracter NUL (\\u0000)",
+   "esperado": "400 (no 500)",
+   "estado": "PASA",
+   "obtenido": "HTTP 400 DATO_INVALIDO",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"a\\u0000b\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"DATO_INVALIDO\",\"mensaje\":\"invalid byte sequence for encoding \\\"UTF8\\\": 0x00\",\"detalle\":{\"restriccion\":null,\"columna\":null,\"detalle\":null}}",
+   "sev": ""
+  },
+  {
+   "id": "NG-61",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "descripcion sin espacios al inicio/fin (\"  Laptop  \")",
+   "esperado": "Se guarda sin espacios sobrantes (trim)",
+   "estado": "OBSERVACION",
+   "obtenido": "HTTP 201  (creado AF-0029)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"  Laptop con espacios  \", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":77,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0029\",\"descripcion\":\"  Laptop con espacios  \",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\"...",
+   "sev": "Baja"
+  },
+  {
+   "id": "NG-62",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Dos activos con la misma serie_placa",
+   "esperado": "409 DUPLICADO (una placa/serie identifica un unico bien)",
+   "estado": "OBSERVACION",
+   "obtenido": "1er alta 201, 2do alta con la MISMA serie/placa => 201",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Serie dup B\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"serie_placa\": \"PLACA-D... => 201 {\"activo_fijo_id\":79,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0031\",\"descripcion\":\"Serie dup B\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"serie...",
+   "sev": "Media"
+  },
+  {
+   "id": "NG-63",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Reenvio del mismo POST (doble clic / reintento de red)",
+   "esperado": "Mecanismo de idempotencia o deteccion de duplicado",
+   "estado": "OBSERVACION",
+   "obtenido": "mismo payload enviado 2 veces => 201 (AF-0032) y 201 (AF-0033)",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Reenvio identico\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"serie_placa\": \"RE... => 201 {\"activo_fijo_id\":81,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0033\",\"descripcion\":\"Reenvio identico\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"...",
+   "sev": "Media"
+  },
+  {
+   "id": "NG-64",
+   "cat": "5. POST /activos-fijos (validaciones y errores)",
+   "titulo": "Los intentos fallidos no consumen correlativo (sin huecos tras ~60 rechazos)",
+   "esperado": "siguiente codigo = max+1",
+   "estado": "PASA",
+   "obtenido": "codigo=AF-0034 (esperado AF-0034); activos previos empresa 1: 33",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Tras errores\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 201 {\"activo_fijo_id\":82,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0034\",\"descripcion\":\"Tras errores\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,\"seri...",
+   "sev": ""
+  },
+  {
+   "id": "GI-01",
+   "cat": "6. GET /activos-fijos/:id",
+   "titulo": "Obtiene un activo existente",
+   "esperado": "200 con AF-0001",
+   "estado": "PASA",
+   "obtenido": "HTTP 200 AF-0001",
+   "evidencia": "GET /activos-fijos/1  => 200 {\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenovo\",\"model...",
+   "sev": ""
+  },
+  {
+   "id": "GI-02",
+   "cat": "6. GET /activos-fijos/:id",
+   "titulo": "Id inexistente devuelve 404 NO_ENCONTRADO",
+   "esperado": "404 {codigo:NO_ENCONTRADO}",
+   "estado": "PASA",
+   "obtenido": "HTTP 404 {\"codigo\":\"NO_ENCONTRADO\",\"mensaje\":\"No existe el activo fijo 999999\",\"detalle\":null}",
+   "evidencia": "GET /activos-fijos/999999  => 404 {\"codigo\":\"NO_ENCONTRADO\",\"mensaje\":\"No existe el activo fijo 999999\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "GI-03",
+   "cat": "6. GET /activos-fijos/:id",
+   "titulo": "Id no numerico (abc, 1abc, espacio) devuelve 400 en formato del contrato",
+   "esperado": "400",
+   "estado": "PASA",
+   "obtenido": "abc=>400; 1abc=>400; %20=>400",
+   "evidencia": "GET /activos-fijos/{abc|1abc|%20}",
+   "sev": ""
+  },
+  {
+   "id": "GI-04",
+   "cat": "6. GET /activos-fijos/:id",
+   "titulo": "Id decimal/cientifico/hex (1.5, 1e2, 0x10) no se interpreta como otro id",
+   "esperado": "400 o 404; nunca devolver el activo 1",
+   "estado": "PASA",
+   "obtenido": "{'1.5': (400, None), '1e2': (400, None), '0x10': (400, None)}",
+   "evidencia": "GET /activos-fijos/1.5, /1e2, /0x10 (existen AF con id 1 y 16..)",
+   "sev": ""
+  },
+  {
+   "id": "GI-05",
+   "cat": "6. GET /activos-fijos/:id",
+   "titulo": "Ids limite (0, negativo, fuera de rango INTEGER, enorme) responden 400/404 y nunca 500",
+   "esperado": "400/404",
+   "estado": "PASA",
+   "obtenido": "{'0': 404, '-1': 404, '99999999999': 400, '9999999999999999999999': 400}",
+   "evidencia": "ids 0, -1, 99999999999 (fuera de INTEGER), 9999999999999999999999",
+   "sev": ""
+  },
+  {
+   "id": "GI-06",
+   "cat": "6. GET /activos-fijos/:id",
+   "titulo": "Inyeccion SQL en el id (1 OR 1=1)",
+   "esperado": "400/404",
+   "estado": "PASA",
+   "obtenido": "HTTP 400",
+   "evidencia": "GET /activos-fijos/1%20OR%201=1  => 400 {\"codigo\":\"SOLICITUD_INVALIDA\",\"mensaje\":\"Validation failed (numeric string is expected)\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "LI-02",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Sin parametros usa page=1 y limit=50",
+   "esperado": "page 1, limit 50, total coincide con BD",
+   "estado": "PASA",
+   "obtenido": "page=1 limit=50 total=67 filas=50",
+   "evidencia": "GET /activos-fijos  => 200 {\"data\":[{\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenov...",
+   "sev": ""
+  },
+  {
+   "id": "LI-03",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Paginas 1 y 2 con limit=3 no se solapan y respetan el orden por id",
+   "esperado": "6 ids distintos ascendentes",
+   "estado": "PASA",
+   "obtenido": "pag1=[1, 2, 3] pag2=[4, 5, 6]",
+   "evidencia": "GET ?page=1&limit=3 y ?page=2&limit=3",
+   "sev": ""
+  },
+  {
+   "id": "LI-04",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "limit mayor a 100 se limita a 100",
+   "esperado": "limit devuelto = 100",
+   "estado": "PASA",
+   "obtenido": "limit=101 => 100; limit=100 => 100",
+   "evidencia": "GET /activos-fijos?limit=101  => 200 {\"data\":[{\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenov...",
+   "sev": ""
+  },
+  {
+   "id": "LI-05",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "page/limit invalidos (0, negativo, texto, decimal, notacion cientifica, ceros a la izquierda) => 400",
+   "esperado": "400 en formato del contrato en los 11 casos",
+   "estado": "PASA",
+   "obtenido": "page=0=>400; page=-1=>400; page=abc=>400; page=1.5=>400; page=1e2=>400; page=01=>400; page=%201=>400; limit=0=>400; limit=-5=>400; limit=abc=>400; limit=1.5=>400",
+   "evidencia": "11 combinaciones de page/limit invalidos",
+   "sev": ""
+  },
+  {
+   "id": "LI-06",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Parametros vacios (page=, limit=) usan los valores por defecto",
+   "esperado": "200 con defaults",
+   "estado": "PASA",
+   "obtenido": "limit vacio=>50; page vacio=>1",
+   "evidencia": "GET /activos-fijos?page=&limit=2  => 200 {\"data\":[{\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenov...",
+   "sev": ""
+  },
+  {
+   "id": "LI-07",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Pagina mas alla de la ultima devuelve data vacio conservando total",
+   "esperado": "200, data [], total correcto",
+   "estado": "PASA",
+   "obtenido": "HTTP 200 filas=0 total=67",
+   "evidencia": "GET /activos-fijos?page=9999&limit=50  => 200 {\"data\":[],\"page\":9999,\"limit\":50,\"total\":67}",
+   "sev": ""
+  },
+  {
+   "id": "LI-08",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Recorrer todas las paginas devuelve exactamente todos los registros sin duplicados",
+   "esperado": "N filas unicas = total",
+   "estado": "PASA",
+   "obtenido": "recorridas 10 paginas: 67 filas, 67 unicas, total BD 67",
+   "evidencia": "recorrido completo con limit=7",
+   "sev": ""
+  },
+  {
+   "id": "LI-09",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Page desbordado (>BIGINT) y parametros repetidos no producen 500",
+   "esperado": "200/400",
+   "estado": "PASA",
+   "obtenido": "{'page=99999999999999999999': 400, 'page=9223372036854775807': 400, 'page=1&page=2': 400, 'limit=1&limit=2': 400}",
+   "evidencia": "page desbordado y parametros repetidos",
+   "sev": ""
+  },
+  {
+   "id": "LI-10",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "Formato: importes como texto con 2 decimales, fechas AAAA-MM-DD, ids enteros",
+   "esperado": "segun README",
+   "estado": "FALLA",
+   "obtenido": "67 filas revisadas; incumplimientos=[(55, 'costo_adquisicion', 'NaN')]",
+   "evidencia": "GET /activos-fijos?limit=100  => 200 {\"data\":[{\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenov...",
+   "sev": "Media"
+  },
+  {
+   "id": "LI-11",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "El listado permite acotar por empresa (aislamiento multiempresa)",
+   "esperado": "solo activos de la empresa solicitada",
+   "estado": "FALLA",
+   "obtenido": "?empresa_id=34 devuelve activos de empresas [1, 34, 35]; ?empresa_id=1 devuelve [1, 34, 35]",
+   "evidencia": "GET /activos-fijos?empresa_id=N&limit=100 (el filtro se ignora; no existe aislamiento por empresa)",
+   "sev": "Alta"
+  },
+  {
+   "id": "LI-12",
+   "cat": "3. GET /activos-fijos (listado)",
+   "titulo": "GET /:id valida que el activo pertenezca a la empresa del solicitante",
+   "esperado": "403/404 si es de otra empresa",
+   "estado": "OBSERVACION",
+   "obtenido": "un cliente sin identificarse lee activos de la empresa 34 por id (HTTP 200)",
+   "evidencia": "GET /activos-fijos/11  => 200 {\"activo_fijo_id\":11,\"empresa_id\":34,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Activo empresa 2\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,...",
+   "sev": "Alta"
+  },
+  {
+   "id": "HT-01",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Metodos no implementados (PUT/PATCH/DELETE/POST a /:id) responden 404/405 en formato del contrato",
+   "esperado": "404/405",
+   "estado": "PASA",
+   "obtenido": "PUT /activos-fijos/1=>404; PATCH /activos-fijos/1=>404; DELETE /activos-fijos/1=>404; POST /activos-fijos/1=>404",
+   "evidencia": "metodos no implementados",
+   "sev": ""
+  },
+  {
+   "id": "HT-02",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Ruta inexistente responde 404 NO_ENCONTRADO",
+   "esperado": "404",
+   "estado": "PASA",
+   "obtenido": "HTTP 404 {\"codigo\":\"NO_ENCONTRADO\",\"mensaje\":\"Cannot GET /api/v1/ruta-que-no-existe\",\"detalle\":null}",
+   "evidencia": "GET /ruta-que-no-existe  => 404 {\"codigo\":\"NO_ENCONTRADO\",\"mensaje\":\"Cannot GET /api/v1/ruta-que-no-existe\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "HT-03",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Barra final aceptada; rutas distinguen mayusculas",
+   "esperado": "200 / 404",
+   "estado": "PASA",
+   "obtenido": "con '/' final => 200; con mayusculas => 200",
+   "evidencia": "GET /activos-fijos/  => 200 {\"data\":[{\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenov...",
+   "sev": ""
+  },
+  {
+   "id": "HT-04",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "CORS restringido a los origenes del frontend",
+   "esperado": "Allow-Origin solo para dominios autorizados",
+   "estado": "OBSERVACION",
+   "obtenido": "HTTP 204; Access-Control-Allow-Origin=*",
+   "evidencia": "OPTIONS /activos-fijos  => 204",
+   "sev": "Media"
+  },
+  {
+   "id": "HT-05",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Cabeceras de seguridad HTTP (helmet) y sin X-Powered-By",
+   "esperado": "presentes / ocultas",
+   "estado": "OBSERVACION",
+   "obtenido": "X-Powered-By expuesto=True; cabeceras de seguridad ausentes=['x-content-type-options', 'strict-transport-security', 'x-frame-options']",
+   "evidencia": "GET /health  => 200 {\"estado\":\"ok\",\"base_datos\":\"ok\"}",
+   "sev": "Baja"
+  },
+  {
+   "id": "HT-06",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Los endpoints exigen autenticacion/autorizacion",
+   "esperado": "401/403 sin credenciales",
+   "estado": "OBSERVACION",
+   "obtenido": "GET sin credenciales => 200; POST sin credenciales => 201",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Sin autenticacion\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\", \"serie_placa\": \"N... => 201 {\"activo_fijo_id\":83,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0035\",\"descripcion\":\"Sin autenticacion\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":null,\"modelo\":null,...",
+   "sev": "Alta"
+  },
+  {
+   "id": "HT-07",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Los errores no revelan nombres internos de restricciones/tablas de la BD",
+   "esperado": "mensajes funcionales sin detalle de esquema",
+   "estado": "OBSERVACION",
+   "obtenido": "nombres internos expuestos al cliente: ['ck_af_', 'fk_af_']",
+   "evidencia": "POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 999, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"4500.00\"} => 400 {\"codigo\":\"REFERENCIA_INVALIDA\",\"mensaje\":\"Un dato hace referencia a un registro que no existe\",\"detalle\":{\"restriccion\":\"fk_af_clase\",\"columna\":null,\"detalle\":\"Key (clase_activo_id)=(999) is not present in table \\\"clase... || POST /activos-fijos <- {\"empresa_id\": 1, \"descripcion\": \"Laptop QA\", \"clase_activo_id\": 6, \"fecha_adquisicion\": \"2026-11-01\", \"costo_adquisicion\": \"0\"} => 400 {\"codigo\":\"REGLA_INCUMPLIDA\",\"mensaje\":\"No se cumple la regla ck_af_costo\",\"detalle\":{\"restriccion\":\"ck_af_costo\",\"columna\":null,\"detalle\":\"Failing row contains (85, 1, AF-0036, Laptop QA, 6, null, null, null, 2026-11-01...",
+   "sev": "Baja"
+  },
+  {
+   "id": "HT-08",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "La auditoria registra al usuario de la aplicacion que hizo el cambio (no la cuenta de BD)",
+   "esperado": "usuario real (app.usuario)",
+   "estado": "FALLA",
+   "obtenido": "usuario registrado en auditoria = 'postgres' en 68 altas (1 usuario(s) distinto(s))",
+   "evidencia": "SELECT usuario FROM ple.auditoria_activo ... => la API no envia app.usuario",
+   "sev": "Alta"
+  },
+  {
+   "id": "DB-01",
+   "cat": "8. Integracion API -> BD -> depreciacion",
+   "titulo": "El historial de auditoria es inmutable (UPDATE y DELETE rechazados)",
+   "esperado": "ERROR del trigger",
+   "estado": "PASA",
+   "obtenido": "DELETE: ERROR:  El historial de auditoría no se puede modificar ni borrar\nCONT | UPDATE: ERROR:  El historial de auditoría no se puede modificar ni borrar\nCONT",
+   "evidencia": "DELETE/UPDATE sobre ple.auditoria_activo",
+   "sev": ""
+  },
+  {
+   "id": "DB-02",
+   "cat": "8. Integracion API -> BD -> depreciacion",
+   "titulo": "Un activo recien creado por la API (situacion P) no admite movimientos hasta aprobar el alta",
+   "esperado": "ERROR: aun no tiene el alta aprobada",
+   "estado": "PASA",
+   "obtenido": "ERROR:  El activo AF-0001 aún no tiene el alta aprobada\nCONTEXT:  PL/pgSQL function fn_movimiento_validar() line 13 at RAISE",
+   "evidencia": "INSERT movimiento BA sobre activo con situacion P",
+   "sev": ""
+  },
+  {
+   "id": "DB-03",
+   "cat": "8. Integracion API -> BD -> depreciacion",
+   "titulo": "Flujo completo: alta por API -> aprobacion de alta -> calculo de depreciacion mensual",
+   "esperado": "situacion A; contable 80.00; tributaria 100.00",
+   "estado": "PASA",
+   "obtenido": "situacion tras aprobar alta=A; depreciacion nov-2026 (contable|tributaria)=80.00|100.00 ",
+   "evidencia": "4800.00 / 60 meses = 80.00 contable; 4800 x 25% / 12 = 100.00 tributaria",
+   "sev": ""
+  },
+  {
+   "id": "DB-04",
+   "cat": "8. Integracion API -> BD -> depreciacion",
+   "titulo": "Un activo con vida_util_meses=0 aceptado por la API NO debe romper la depreciacion mensual de toda la empresa",
+   "esperado": "El calculo se ejecuta para todos los activos",
+   "estado": "FALLA",
+   "obtenido": "con 1 activo de vida_util=0 aprobado, el calculo de TODA la empresa falla: 'ERROR:  division by zero\nCONTEXT:  PL/pgSQL function fn_calcular_depreciacion(integer,char' (activos en uso: 2)",
+   "evidencia": "SELECT * FROM fn_calcular_depreciacion(1,'202611',true) => division by zero",
+   "sev": "Critica"
+  },
+  {
+   "id": "DB-05",
+   "cat": "8. Integracion API -> BD -> depreciacion",
+   "titulo": "datos_prueba.sql es idempotente (re-ejecutarlo no duplica registros)",
+   "esperado": "3|3|3|1",
+   "estado": "PASA",
+   "obtenido": "area|ubic|trab|prov tras re-ejecutar datos_prueba.sql = 3|3|3|1",
+   "evidencia": "datos_prueba.sql ejecutado de nuevo",
+   "sev": ""
+  },
+  {
+   "id": "DB-06",
+   "cat": "8. Integracion API -> BD -> depreciacion",
+   "titulo": "Tras un borrado fisico, el correlativo no reutiliza un codigo patrimonial ya emitido",
+   "esperado": "codigo nuevo distinto del borrado",
+   "estado": "OBSERVACION",
+   "obtenido": "se borro AF-0037 (rc=0) y el siguiente alta recibio AF-0037",
+   "evidencia": "DELETE fisico por SQL + POST",
+   "sev": "Baja"
+  },
+  {
+   "id": "PF-01",
+   "cat": "9. Rendimiento",
+   "titulo": "Listado paginado con ~5,000 registros",
+   "esperado": "< 500 ms por consulta",
+   "estado": "PASA",
+   "obtenido": "5070 registros; 10 consultas limit=100 (paginas 1..50): promedio 11 ms, maximo 18 ms",
+   "evidencia": "",
+   "sev": ""
+  },
+  {
+   "id": "PF-02",
+   "cat": "9. Rendimiento",
+   "titulo": "100 lecturas concurrentes (40 hilos) sin errores",
+   "esperado": "100 x 200, max < 3 s",
+   "estado": "PASA",
+   "obtenido": "100 GET con 40 hilos: no-200=0; maximo 237 ms",
+   "evidencia": "",
+   "sev": ""
+  },
+  {
+   "id": "PF-03",
+   "cat": "9. Rendimiento",
+   "titulo": "Altas secuenciales",
+   "esperado": "promedio < 300 ms",
+   "estado": "PASA",
+   "obtenido": "25 altas secuenciales: promedio 6 ms, maximo 8 ms",
+   "evidencia": "",
+   "sev": ""
+  },
+  {
+   "id": "RS-01",
+   "cat": "10. Resiliencia",
+   "titulo": "Si PostgreSQL se detiene o cierra conexiones, el proceso de la API sigue vivo",
+   "esperado": "la API permanece activa y responde 503",
+   "estado": "FALLA",
+   "obtenido": "tras detener PostgreSQL la API TERMINO: conexion rechazada; log del proceso: \"Unhandled 'error' event: terminating connection due to administrator command\"",
+   "evidencia": "GET /health tras 'pg_ctlcluster stop' => 0 URLError(ConnectionRefusedError(111, 'Connection refused'))",
+   "sev": "Critica"
+  },
+  {
+   "id": "RS-02",
+   "cat": "10. Resiliencia",
+   "titulo": "Health con la BD caida responde 503 BD_NO_DISPONIBLE",
+   "esperado": "503 {codigo:BD_NO_DISPONIBLE}",
+   "estado": "PASA",
+   "obtenido": "HTTP 503 BD_NO_DISPONIBLE; detalle: \"connect ECONNREFUSED 127.0.0.1:5432\"",
+   "evidencia": "GET /health  => 503 {\"codigo\":\"BD_NO_DISPONIBLE\",\"mensaje\":\"No se pudo conectar a la base de datos\",\"detalle\":\"connect ECONNREFUSED 127.0.0.1:5432\"}",
+   "sev": ""
+  },
+  {
+   "id": "RS-03",
+   "cat": "10. Resiliencia",
+   "titulo": "Con la BD caida, listado y alta responden un error controlado en formato del contrato",
+   "esperado": "5xx {codigo,mensaje,detalle} sin stack trace",
+   "estado": "PASA",
+   "obtenido": "GET => 500 ERROR_INTERNO; POST => 500 ERROR_INTERNO; stack trace=False",
+   "evidencia": "GET /activos-fijos  => 500 {\"codigo\":\"ERROR_INTERNO\",\"mensaje\":\"Error interno del servidor\",\"detalle\":null}",
+   "sev": ""
+  },
+  {
+   "id": "RS-04",
+   "cat": "10. Resiliencia",
+   "titulo": "La indisponibilidad de la BD en endpoints de negocio se informa como 503 (igual que /health)",
+   "esperado": "503",
+   "estado": "OBSERVACION",
+   "obtenido": "HTTP 500 ERROR_INTERNO: indisponibilidad de la BD informada como 500 ERROR_INTERNO y no como 503",
+   "evidencia": "GET /activos-fijos  => 500 {\"codigo\":\"ERROR_INTERNO\",\"mensaje\":\"Error interno del servidor\",\"detalle\":null}",
+   "sev": "Baja"
+  },
+  {
+   "id": "RS-05",
+   "cat": "10. Resiliencia",
+   "titulo": "Al volver la BD, la API (ya iniciada) atiende de nuevo sin intervencion",
+   "esperado": "200",
+   "estado": "PASA",
+   "obtenido": "al volver la BD: health=200, listado=200",
+   "evidencia": "GET /activos-fijos?limit=1  => 200 {\"data\":[{\"activo_fijo_id\":1,\"empresa_id\":1,\"codigo_patrimonial\":\"AF-0001\",\"descripcion\":\"Laptop Lenovo ThinkPad\",\"clase_activo_id\":6,\"clase_codigo\":\"CMP\",\"clase_nombre\":\"Equipos de procesamiento de datos\",\"marca\":\"Lenov...",
+   "sev": ""
+  },
+  {
+   "id": "HT-09",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "TODAS las respuestas de error cumplen el contrato {codigo,mensaje,detalle}",
+   "esperado": "100% conformes",
+   "estado": "PASA",
+   "obtenido": "81 respuestas de error revisadas; 0 NO cumplen {codigo,mensaje,detalle} (pruebas: )",
+   "evidencia": "revision global de todas las respuestas 4xx",
+   "sev": ""
+  },
+  {
+   "id": "HT-10",
+   "cat": "7. Contrato HTTP y seguridad",
+   "titulo": "Ninguna entrada de usuario provoca un 500 (el README solo promete 400/404/409)",
+   "esperado": "0 respuestas 5xx",
+   "estado": "PASA",
+   "obtenido": "334 peticiones ejecutadas; respuestas 5xx fuera de la prueba de BD caida: 0 []",
+   "evidencia": "",
+   "sev": ""
+  }
+ ]
+}
