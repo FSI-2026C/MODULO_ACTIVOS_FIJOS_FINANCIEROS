@@ -74,7 +74,12 @@ export class IntegracionService {
         if (previo) return { respuesta: previo, confirmacion: null };
       }
 
-      const procesado = await this.procesarEvento(client, datos, evento);
+      const procesado = await this.procesarEvento(
+        client,
+        datos,
+        evento,
+        tablaEventos,
+      );
       // JSONB normaliza el orden de las claves: así el primer envío y los
       // reenvíos devuelven exactamente el mismo JSON.
       const respuesta = await this.canonizarRespuesta(
@@ -102,7 +107,18 @@ export class IntegracionService {
     });
 
     if (resultado.confirmacion) {
-      await this.confirmarAlta(resultado.confirmacion);
+      // Responder primero: Compras espera máximo 10 s y, al recibir la
+      // respuesta, su propio flujo deja el activo en ALTA_PENDIENTE. La
+      // confirmación se envía después, en segundo plano.
+      const confirmacion = resultado.confirmacion;
+      setImmediate(() => {
+        this.confirmarAlta(confirmacion).catch((e: unknown) => {
+          const detalle = e instanceof Error ? e.stack ?? e.message : String(e);
+          this.logger.error(
+            `Error inesperado al enviar alta-confirmada: ${detalle}`,
+          );
+        });
+      });
     }
     return resultado.respuesta;
   }
@@ -218,9 +234,10 @@ export class IntegracionService {
     client: PoolClient,
     datos: Record<string, any>,
     evento: EventoValidado,
+    tablaEventos: boolean,
   ): Promise<ResultadoEvento> {
     if (evento.tipo === 'compra.registrada') {
-      return this.compraRegistrada(client, datos, evento);
+      return this.compraRegistrada(client, datos, evento, tablaEventos);
     }
     if (evento.tipo === 'orden.aprobada') {
       return { respuesta: this.ordenAprobada(datos), confirmacion: null };
@@ -235,6 +252,7 @@ export class IntegracionService {
     client: PoolClient,
     datos: Record<string, any>,
     evento: EventoValidado,
+    tablaEventos: boolean,
   ): Promise<ResultadoEvento> {
     if (!evento.requiereAlta) {
       return {
@@ -273,7 +291,7 @@ export class IntegracionService {
         comprobanteId: datos.comprobante?.id ?? null,
         codigos,
         fecha: evento.fecha ?? '',
-        tablaEventos: await this.tablaEventosExiste(client),
+        tablaEventos,
       },
     };
   }
