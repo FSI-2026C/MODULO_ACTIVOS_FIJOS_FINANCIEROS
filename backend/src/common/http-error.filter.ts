@@ -70,10 +70,11 @@ export class HttpErrorFilter implements ExceptionFilter {
   }
 
   private traducirPg(e: pg.DatabaseError): [number, CuerpoError] {
+    // No se devuelve e.detail: PostgreSQL incluye allí la fila completa
+    // ("Failing row contains (...)").
     const detalle = {
       restriccion: e.constraint ?? null,
       columna: e.column ?? null,
-      detalle: e.detail ?? null,
     };
     const code = e.code ?? '';
     if (code === '23505')
@@ -114,8 +115,18 @@ export class HttpErrorFilter implements ExceptionFilter {
       ];
     if (code === 'P0001')
       return [409, { codigo: 'REGLA_NEGOCIO', mensaje: e.message, detalle }];
-    if (code.startsWith('22'))
-      return [400, { codigo: 'DATO_INVALIDO', mensaje: e.message, detalle }];
+    if (code.startsWith('22')) {
+      // El mensaje de pg puede incluir valores internos: solo va al log.
+      this.logger.warn(`Dato inválido en PostgreSQL (${code}): ${e.message}`);
+      return [
+        400,
+        {
+          codigo: 'DATO_INVALIDO',
+          mensaje: 'Un dato tiene un formato o valor no válido',
+          detalle,
+        },
+      ];
+    }
     return [
       500,
       {
