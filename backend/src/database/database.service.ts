@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import pg from 'pg';
 
@@ -10,6 +10,7 @@ pg.types.setTypeParser(1114, (v) => v);
 
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
+  private readonly logger = new Logger(DatabaseService.name);
   private readonly pool: pg.Pool;
 
   constructor(config: ConfigService) {
@@ -21,20 +22,19 @@ export class DatabaseService implements OnModuleDestroy {
     }
     this.pool = new pg.Pool({
       connectionString,
+      // Las funciones de los triggers en db/ usan las tablas sin el prefijo "ple."
+      // (por ejemplo clase_activo, auditoria_activo): necesitan este search_path.
+      // Se fija al conectar (startup) y no con un SET posterior.
+      options: '-c search_path=ple,public',
       // Solo si la nube lo exige: DB_SSL=true
       ssl:
         config.get<string>('DB_SSL') === 'true'
           ? { rejectUnauthorized: false }
           : undefined,
     });
-    // Las funciones de los triggers en db/ usan las tablas sin el prefijo "ple."
-    // (por ejemplo clase_activo, auditoria_activo): necesitan este search_path.
-    this.pool.on('connect', (client) => {
-      client.query('SET search_path TO ple, public').catch(() => {});
-    });
-    // Si la BD se corta o Supabase la pausa, el error del pool no debe tumbar la API.
+    // Si la BD se corta o la nube la pausa, el error del pool no debe tumbar la API.
     this.pool.on('error', (err) => {
-      console.error('Error del pool de PostgreSQL:', err.message);
+      this.logger.error(`Error del pool de PostgreSQL: ${err.message}`);
     });
   }
 
@@ -49,12 +49,29 @@ export class DatabaseService implements OnModuleDestroy {
       await client.query('BEGIN');
       const result = await fn(client);
       await client.query('COMMIT');
+      client.release();
       return result;
     } catch (e) {
-      await client.query('ROLLBACK');
+      try {
+        await client.query('ROLLBACK');
+        client.release();
+      } catch (rollbackError) {
+        // Si el ROLLBACK falla, la conexión quedó dañada: se descarta para que
+        // el error original no se pierda ni se reutilice un client inválido.
+        this.logger.error(
+          `ROLLBACK falló; se descarta la conexión: ${
+            rollbackError instanceof Error
+              ? rollbackError.message
+              : String(rollbackError)
+          }`,
+        );
+        client.release(
+          rollbackError instanceof Error
+            ? rollbackError
+            : new Error('ROLLBACK falló'),
+        );
+      }
       throw e;
-    } finally {
-      client.release();
     }
   }
 
