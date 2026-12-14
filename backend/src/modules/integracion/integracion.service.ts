@@ -1,13 +1,48 @@
 import { Logger } from '@nestjs/common';
 import { Injectable } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { ApiError } from '../../common/api-error.js';
 import { DatabaseService } from '../../database/database.service.js';
-import { ActivosFijosService } from '../activos-fijos/activos-fijos.service.js';
+import {
+  ActivosFijosService,
+  type ActivoInsertado,
+} from '../activos-fijos/activos-fijos.service.js';
 
 const TIPOS = new Set(['orden.aprobada', 'compra.registrada', 'compra.anulada']);
 const VERSION_CONTRATO = '1.0';
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const MONTO = /^\d+(\.\d{1,4})?$/;
+const REFERENCIA_MAX = 64;
+const EVENTO_ID_MAX = 128;
+
+interface LineaActivo {
+  descripcion: string;
+  costo: string;
+}
+
+interface EventoValidado {
+  eventoId: string;
+  tipo: string;
+  referencia: string | null;
+  requiereAlta: boolean;
+  empresaId?: number;
+  fecha?: string;
+  claseId?: number;
+  lineas?: LineaActivo[];
+}
+
+interface ConfirmacionAlta {
+  eventoId: string;
+  comprobanteId: unknown;
+  codigos: string[];
+  fecha: string;
+  tablaEventos: boolean;
+}
+
+interface ResultadoEvento {
+  respuesta: Record<string, unknown>;
+  confirmacion: ConfirmacionAlta | null;
+}
 
 /** Eventos que el módulo de Compras envía a Activos Fijos (contrato v1.0). */
 @Injectable()
@@ -20,47 +55,56 @@ export class IntegracionService {
   ) {}
 
   async recibirEvento(body: unknown) {
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      throw new ApiError(400, 'SOLICITUD_INVALIDA', 'Se esperaba un objeto JSON');
-    }
-    const datos = body as Record<string, any>;
+    const datos = this.leerObjeto(body);
+    const evento = await this.validarEvento(datos);
+    const tablaEventos = await this.tablaEventosExiste();
 
-    if (datos.version !== VERSION_CONTRATO) {
-      throw new ApiError(
-        400,
-        'CONTRATO_INVALIDO',
-        `Se esperaba version "${VERSION_CONTRATO}" y llegó "${datos.version}"`,
+    // Una sola transacción: o se crean todos los activos y se registra el evento,
+    // o no se crea nada. El advisory lock serializa los reintentos del mismo evento.
+    const resultado = await this.db.transaction(async (client) => {
+      await client.query(
+        `SELECT pg_advisory_xact_lock(
+           hashtext('ple.integracion_evento'), hashtext($1::text)
+         )`,
+        [evento.eventoId],
       );
-    }
-    if (!TIPOS.has(datos.tipo)) {
-      throw new ApiError(
-        400,
-        'CONTRATO_INVALIDO',
-        `Tipo de evento no soportado: ${String(datos.tipo)}`,
-        { tipos_soportados: [...TIPOS] },
+
+      if (tablaEventos) {
+        const previo = await this.buscarEvento(client, datos, evento.eventoId);
+        if (previo) return { respuesta: previo, confirmacion: null };
+      }
+
+      const procesado = await this.procesarEvento(client, datos, evento);
+      // JSONB normaliza el orden de las claves: así el primer envío y los
+      // reenvíos devuelven exactamente el mismo JSON.
+      const respuesta = await this.canonizarRespuesta(
+        client,
+        procesado.respuesta,
       );
-    }
-    if (typeof datos.evento_id !== 'string' || datos.evento_id === '') {
-      throw new ApiError(400, 'DATOS_FALTANTES', 'Falta evento_id', {
-        campos: ['evento_id'],
-      });
-    }
 
-    // Idempotencia: si el evento ya se procesó, se devuelve la misma respuesta.
-    const previo = await this.buscarRespuesta(datos.evento_id);
-    if (previo) return previo;
+      if (tablaEventos) {
+        await client.query(
+          `INSERT INTO ple.integracion_evento
+             (evento_id, tipo, referencia, payload, estado, respuesta, procesado_en)
+           VALUES ($1, $2, $3, $4::jsonb, 'P', $5::jsonb, now())
+           ON CONFLICT (evento_id) DO NOTHING`,
+          [
+            evento.eventoId,
+            evento.tipo,
+            evento.referencia,
+            JSON.stringify(datos),
+            JSON.stringify(respuesta),
+          ],
+        );
+      }
 
-    let respuesta: Record<string, unknown>;
-    if (datos.tipo === 'compra.registrada') {
-      respuesta = await this.compraRegistrada(datos);
-    } else if (datos.tipo === 'orden.aprobada') {
-      respuesta = this.ordenAprobada(datos);
-    } else {
-      respuesta = { aceptado: true, simulado: false };
+      return { respuesta, confirmacion: procesado.confirmacion };
+    });
+
+    if (resultado.confirmacion) {
+      await this.confirmarAlta(resultado.confirmacion);
     }
-
-    await this.guardarEvento(datos, respuesta);
-    return respuesta;
+    return resultado.respuesta;
   }
 
   async listarEventos() {
@@ -78,40 +122,159 @@ export class IntegracionService {
     }
   }
 
-  private async compraRegistrada(datos: Record<string, any>) {
-    const comprobante = datos.comprobante ?? {};
-    const activo = datos.activo;
-
-    if (!activo || activo.requiere_alta !== true) {
-      return { aceptado: true, simulado: false, requiere_alta: false };
+  private leerObjeto(body: unknown): Record<string, any> {
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new ApiError(400, 'SOLICITUD_INVALIDA', 'Se esperaba un objeto JSON');
     }
+    return body as Record<string, any>;
+  }
 
-    const empresaId = await this.empresaPorRuc(datos.empresa?.ruc);
-    const fecha = this.leerFecha(comprobante.fecha_emision);
-    const claseId = await this.clasePorDefecto();
-
-    const lineas = this.leerLineas(activo, comprobante);
-    const creados = [];
-    for (const linea of lineas) {
-      const activoCreado = await this.activos.crear({
-        empresa_id: empresaId,
-        descripcion: linea.descripcion,
-        clase_activo_id: claseId,
-        fecha_adquisicion: fecha,
-        costo_adquisicion: linea.costo,
+  private async validarEvento(
+    datos: Record<string, any>,
+  ): Promise<EventoValidado> {
+    if (datos.version !== VERSION_CONTRATO) {
+      throw new ApiError(
+        400,
+        'CONTRATO_INVALIDO',
+        `Se esperaba version "${VERSION_CONTRATO}" y llegó "${datos.version}"`,
+      );
+    }
+    if (!TIPOS.has(datos.tipo)) {
+      throw new ApiError(
+        400,
+        'CONTRATO_INVALIDO',
+        `Tipo de evento no soportado: ${String(datos.tipo)}`,
+        { tipos_soportados: [...TIPOS] },
+      );
+    }
+    if (typeof datos.evento_id !== 'string' || datos.evento_id.trim() === '') {
+      throw new ApiError(400, 'DATOS_FALTANTES', 'Falta evento_id', {
+        campos: ['evento_id'],
       });
-      creados.push(activoCreado);
+    }
+    const eventoId = datos.evento_id.trim();
+    if (eventoId.length > EVENTO_ID_MAX) {
+      throw new ApiError(
+        400,
+        'CONTRATO_INVALIDO',
+        `evento_id no puede superar ${EVENTO_ID_MAX} caracteres`,
+        { campo: 'evento_id', maximo: EVENTO_ID_MAX },
+      );
     }
 
-    const codigos = creados.map((a: any) => a.codigo_patrimonial);
-    await this.confirmarAlta(comprobante.id, codigos, fecha);
+    const referencia = this.leerReferencia(datos);
+    const evento: EventoValidado = {
+      eventoId,
+      tipo: datos.tipo,
+      referencia,
+      requiereAlta: false,
+    };
 
+    if (datos.tipo === 'compra.registrada') {
+      const activo = datos.activo;
+      if (!activo || typeof activo !== 'object' || Array.isArray(activo)) {
+        return evento;
+      }
+      if (activo.requiere_alta !== true) return evento;
+
+      evento.requiereAlta = true;
+      evento.empresaId = await this.empresaPorRuc(datos.empresa?.ruc);
+      evento.fecha = this.leerFecha(datos.comprobante?.fecha_emision);
+      evento.claseId = await this.clasePorDefecto();
+      evento.lineas = this.leerLineas(activo, datos.comprobante ?? {});
+    }
+
+    return evento;
+  }
+
+  private leerReferencia(datos: Record<string, any>): string | null {
+    const referencia =
+      datos.tipo === 'orden.aprobada' ? datos.orden?.id : datos.comprobante?.id;
+    if (referencia === undefined || referencia === null) return null;
+    if (typeof referencia !== 'string' && typeof referencia !== 'number') {
+      throw new ApiError(
+        400,
+        'CONTRATO_INVALIDO',
+        'La referencia del evento debe ser texto o número',
+        { campo: datos.tipo === 'orden.aprobada' ? 'orden.id' : 'comprobante.id' },
+      );
+    }
+    const texto = String(referencia);
+    if (texto.length > REFERENCIA_MAX) {
+      throw new ApiError(
+        400,
+        'CONTRATO_INVALIDO',
+        `La referencia no puede superar ${REFERENCIA_MAX} caracteres`,
+        {
+          campo: datos.tipo === 'orden.aprobada' ? 'orden.id' : 'comprobante.id',
+          maximo: REFERENCIA_MAX,
+        },
+      );
+    }
+    return texto;
+  }
+
+  private async procesarEvento(
+    client: PoolClient,
+    datos: Record<string, any>,
+    evento: EventoValidado,
+  ): Promise<ResultadoEvento> {
+    if (evento.tipo === 'compra.registrada') {
+      return this.compraRegistrada(client, datos, evento);
+    }
+    if (evento.tipo === 'orden.aprobada') {
+      return { respuesta: this.ordenAprobada(datos), confirmacion: null };
+    }
     return {
-      costo_adquisicion: String(activo.costo_adquisicion ?? lineas[0]?.costo ?? '0.00'),
-      aceptado: true,
-      alta_pendiente_id: codigos[0] ?? null,
-      activos: codigos,
-      simulado: false,
+      respuesta: { aceptado: true, simulado: false },
+      confirmacion: null,
+    };
+  }
+
+  private async compraRegistrada(
+    client: PoolClient,
+    datos: Record<string, any>,
+    evento: EventoValidado,
+  ): Promise<ResultadoEvento> {
+    if (!evento.requiereAlta) {
+      return {
+        respuesta: { aceptado: true, simulado: false, requiere_alta: false },
+        confirmacion: null,
+      };
+    }
+
+    const lineas = evento.lineas ?? [];
+    const creados: ActivoInsertado[] = [];
+    for (const linea of lineas) {
+      creados.push(
+        await this.activos.insertar(client, {
+          empresa_id: evento.empresaId,
+          descripcion: linea.descripcion,
+          clase_activo_id: evento.claseId,
+          fecha_adquisicion: evento.fecha,
+          costo_adquisicion: linea.costo,
+        }),
+      );
+    }
+
+    const codigos = creados.map((a) => a.codigo_patrimonial);
+    return {
+      respuesta: {
+        costo_adquisicion: String(
+          datos.activo?.costo_adquisicion ?? lineas[0]?.costo ?? '0.00',
+        ),
+        aceptado: true,
+        alta_pendiente_id: codigos[0] ?? null,
+        activos: codigos,
+        simulado: false,
+      },
+      confirmacion: {
+        eventoId: evento.eventoId,
+        comprobanteId: datos.comprobante?.id ?? null,
+        codigos,
+        fecha: evento.fecha ?? '',
+        tablaEventos: await this.tablaEventosExiste(client),
+      },
     };
   }
 
@@ -125,11 +288,46 @@ export class IntegracionService {
     };
   }
 
-  private async confirmarAlta(
-    comprobanteId: unknown,
-    codigos: string[],
-    fecha: string,
-  ) {
+  /** Busca un evento previo y valida que el payload sea exactamente el mismo (T4). */
+  private async canonizarRespuesta(
+    client: PoolClient,
+    respuesta: Record<string, unknown>,
+  ): Promise<Record<string, unknown>> {
+    const { rows } = await client.query<{ respuesta: Record<string, unknown> }>(
+      'SELECT $1::jsonb AS respuesta',
+      [JSON.stringify(respuesta)],
+    );
+    return rows[0].respuesta;
+  }
+
+  private async buscarEvento(
+    client: PoolClient,
+    datos: Record<string, any>,
+    eventoId: string,
+  ): Promise<Record<string, unknown> | null> {
+    const { rows } = await client.query<{
+      respuesta: Record<string, unknown>;
+      mismo_payload: boolean;
+    }>(
+      `SELECT respuesta, payload = $2::jsonb AS mismo_payload
+         FROM ple.integracion_evento
+        WHERE evento_id = $1`,
+      [eventoId, JSON.stringify(datos)],
+    );
+    if (rows.length === 0) return null;
+    if (!rows[0].mismo_payload) {
+      throw new ApiError(
+        409,
+        'CONFLICTO',
+        `El evento_id "${eventoId}" ya fue procesado con un payload distinto`,
+        { evento_id: eventoId },
+      );
+    }
+    return rows[0].respuesta;
+  }
+
+  private async confirmarAlta(confirmacion: ConfirmacionAlta) {
+    const { comprobanteId, codigos, fecha, eventoId, tablaEventos } = confirmacion;
     if (codigos.length === 0) return;
     const base = process.env.COMPRAS_URL;
     if (!base) {
@@ -145,6 +343,7 @@ export class IntegracionService {
       fecha_alta: fecha,
     };
     const url = `${base.replace(/\/+$/, '')}/api/v1/integracion/activos-fijos/alta-confirmada`;
+    let estado: 'E' | 'F' = 'F';
     try {
       const r = await fetch(url, {
         method: 'POST',
@@ -161,11 +360,33 @@ export class IntegracionService {
           `alta-confirmada respondió ${r.status}: ${await r.text()}`,
         );
       } else {
+        estado = 'E';
         this.logger.log(`alta-confirmada enviada: ${codigos.join(', ')}`);
       }
     } catch (e) {
       this.logger.warn(`No se pudo enviar alta-confirmada: ${(e as Error).message}`);
     }
+
+    if (tablaEventos) {
+      try {
+        await this.db.query(
+          `UPDATE ple.integracion_evento SET estado = $2 WHERE evento_id = $1`,
+          [eventoId, estado],
+        );
+      } catch (e) {
+        this.logger.warn(
+          `No se pudo actualizar el estado del evento ${eventoId}: ${(e as Error).message}`,
+        );
+      }
+    }
+  }
+
+  private async tablaEventosExiste(client?: PoolClient): Promise<boolean> {
+    const sql = `SELECT to_regclass('ple.integracion_evento')::text AS tabla`;
+    const { rows } = client
+      ? await client.query<{ tabla: string | null }>(sql)
+      : await this.db.query<{ tabla: string | null }>(sql);
+    return rows[0].tabla !== null;
   }
 
   private async empresaPorRuc(ruc: unknown): Promise<number> {
@@ -216,88 +437,53 @@ export class IntegracionService {
     return fecha;
   }
 
-  private leerLineas(activo: Record<string, any>, comprobante: Record<string, any>) {
+  private leerLineas(
+    activo: Record<string, any>,
+    comprobante: Record<string, any>,
+  ): LineaActivo[] {
     const lineas = Array.isArray(activo.lineas) ? activo.lineas : [];
     if (lineas.length === 0) {
-      const costo = String(activo.costo_adquisicion ?? '0.00');
       return [
-        {
-          descripcion: `Activo fijo comprobante ${String(
+        this.normalizarLinea(
+          activo.costo_adquisicion,
+          `Activo fijo comprobante ${String(
             comprobante.clave_documental ?? '',
-          )}`.trim(),
-          costo,
-        },
+          )}`,
+          null,
+        ),
       ];
     }
-    return lineas.map((l: any) => {
-      const costo = String(l.valor_linea ?? activo.costo_adquisicion ?? '0.00');
-      if (!MONTO.test(costo)) {
-        throw new ApiError(
-          400,
-          'CONTRATO_INVALIDO',
-          `valor_linea no es un monto válido: ${costo}`,
-          { item: l.item ?? null },
-        );
-      }
-      return {
-        descripcion: String(l.descripcion ?? 'Activo fijo').slice(0, 200),
-        costo,
-      };
-    });
+    return lineas.map((l: any) =>
+      this.normalizarLinea(
+        l.valor_linea ?? activo.costo_adquisicion,
+        l.descripcion,
+        l.item ?? null,
+      ),
+    );
+  }
+
+  private normalizarLinea(
+    valor: unknown,
+    descripcion: unknown,
+    item: unknown,
+  ): LineaActivo {
+    const costo =
+      valor === undefined || valor === null ? '0.00' : this.aTexto(valor).trim();
+    if (!MONTO.test(costo) || Number(costo) <= 0) {
+      throw new ApiError(
+        400,
+        'CONTRATO_INVALIDO',
+        `valor_linea debe ser un monto mayor que 0: ${costo || '(vacío)'}`,
+        { item: item ?? null },
+      );
+    }
+    const texto = (this.aTexto(descripcion) || 'Activo fijo').trim() || 'Activo fijo';
+    return { descripcion: texto.slice(0, 200), costo };
   }
 
   private aTexto(valor: unknown): string {
     return typeof valor === 'string' || typeof valor === 'number'
       ? String(valor)
       : '';
-  }
-
-  private async buscarRespuesta(eventoId: string) {
-    try {
-      const { rows } = await this.db.query<{ respuesta: unknown }>(
-        'SELECT respuesta FROM ple.integracion_evento WHERE evento_id = $1',
-        [eventoId],
-      );
-      return rows.length > 0 ? rows[0].respuesta : null;
-    } catch (e) {
-      // La tabla del parche puede no estar aplicada todavía (p. ej., Supabase):
-      // no se bloquea la integración, solo se pierde la idempotencia.
-      if ((e as any)?.code === '42P01') return null;
-      throw e;
-    }
-  }
-
-  private async guardarEvento(
-    datos: Record<string, any>,
-    respuesta: Record<string, unknown>,
-  ) {
-    const referencia =
-      datos.tipo === 'orden.aprobada'
-        ? datos.orden?.id
-        : datos.comprobante?.id;
-    try {
-      await this.db.query(
-        `INSERT INTO ple.integracion_evento
-           (evento_id, tipo, referencia, payload, estado, respuesta, procesado_en)
-         VALUES ($1, $2, $3, $4, 'P', $5, now())
-         ON CONFLICT (evento_id) DO UPDATE
-           SET estado = 'P', respuesta = EXCLUDED.respuesta, procesado_en = now()`,
-        [
-          datos.evento_id,
-          datos.tipo,
-          referencia ?? null,
-          JSON.stringify(datos),
-          JSON.stringify(respuesta),
-        ],
-      );
-    } catch (e) {
-      if ((e as any)?.code === '42P01') {
-        this.logger.warn(
-          'Falta la tabla ple.integracion_evento (aplicar db/patch_integracion.sql)',
-        );
-        return;
-      }
-      throw e;
-    }
   }
 }
