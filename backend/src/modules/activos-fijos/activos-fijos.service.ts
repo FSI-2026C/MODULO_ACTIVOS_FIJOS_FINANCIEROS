@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { PoolClient } from 'pg';
 import { DatabaseService } from '../../database/database.service.js';
 import { ApiError } from '../../common/api-error.js';
 
@@ -44,6 +45,51 @@ const OPCIONALES = [
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const ENTERO_POSITIVO = /^[1-9]\d*$/;
+const MONTO = /^\d+(\.\d{1,4})?$/;
+
+const CAMPOS_ID = new Set([
+  'empresa_id',
+  'clase_activo_id',
+  'proveedor_id',
+  'area_id',
+  'ubicacion_id',
+  'custodio_id',
+]);
+const CAMPOS_TEXTO = new Set([
+  'descripcion',
+  'marca',
+  'modelo',
+  'serie_placa',
+]);
+const CAMPOS_FECHA = new Set(['fecha_adquisicion', 'fecha_inicio_uso']);
+const CAMPOS_MONTO = new Set([
+  'costo_adquisicion',
+  'valor_residual',
+  'tasa_tributaria',
+]);
+const CAMPOS_CODIGO = new Set([
+  'metodo_depreciacion',
+  'tipo_activo_fijo',
+  'estado_activo_fijo',
+]);
+const LONGITUD_MAXIMA: Record<string, number> = {
+  descripcion: 200,
+  marca: 60,
+  modelo: 60,
+  serie_placa: 60,
+};
+
+interface ClaseActivoValidacion {
+  codigo: string;
+  depreciable: boolean;
+  tasa_tributaria_max: string;
+}
+
+/** Resultado mínimo de insertar un activo dentro de una transacción. */
+export interface ActivoInsertado {
+  activo_fijo_id: number;
+  codigo_patrimonial: string;
+}
 
 @Injectable()
 export class ActivosFijosService {
@@ -72,9 +118,9 @@ export class ActivosFijosService {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (searchTxt && searchTxt.trim() !== '') {
-      valores.push(`%${searchTxt.trim()}%`);
+      valores.push(`%${this.escaparLike(searchTxt.trim())}%`);
       condiciones.push(
-        `(a.codigo_patrimonial ILIKE $${valores.length} OR a.descripcion ILIKE $${valores.length})`,
+        `(a.codigo_patrimonial ILIKE $${valores.length} ESCAPE '\\' OR a.descripcion ILIKE $${valores.length} ESCAPE '\\')`,
       );
     }
     if (claseTxt !== undefined && claseTxt !== '') {
@@ -119,6 +165,51 @@ export class ActivosFijosService {
   }
 
   async crear(body: unknown) {
+    const insertado = await this.db.transaction((client) =>
+      this.insertar(client, body),
+    );
+    return this.obtener(insertado.activo_fijo_id);
+  }
+
+  /**
+   * Valida e inserta un activo usando el client de una transacción existente.
+   * Lo usa tanto el alta directa como la integración con Compras, para que
+   * todos los activos de un evento se confirmen o se reviertan juntos.
+   */
+  async insertar(client: PoolClient, body: unknown): Promise<ActivoInsertado> {
+    const datos = this.normalizar(body);
+    const clase = await this.obtenerClase(
+      client,
+      Number(datos.clase_activo_id),
+    );
+    this.validarDepreciacion(datos, clase);
+    const columnas = Object.keys(datos);
+
+    // Bloquea la numeración de esta empresa hasta el COMMIT (evita códigos repetidos)
+    await client.query(
+      `SELECT pg_advisory_xact_lock(hashtext('ple.activo_fijo.codigo'), $1::int)`,
+      [datos.empresa_id],
+    );
+    const { rows } = await client.query<{ ultimo: number | null }>(
+      `SELECT max(substring(codigo_patrimonial FROM 4)::int) AS ultimo
+         FROM ple.activo_fijo
+        WHERE empresa_id = $1 AND codigo_patrimonial ~ '^AF-[0-9]{1,9}$'`,
+      [datos.empresa_id],
+    );
+    const codigo = 'AF-' + String((rows[0].ultimo ?? 0) + 1).padStart(4, '0');
+
+    const nombres = ['codigo_patrimonial', ...columnas];
+    const valores = [codigo, ...columnas.map((c) => datos[c])];
+    const marcadores = valores.map((_, i) => `$${i + 1}`);
+    const insert = await client.query<ActivoInsertado>(
+      `INSERT INTO ple.activo_fijo (${nombres.join(', ')}) VALUES (${marcadores.join(', ')})
+       RETURNING activo_fijo_id, codigo_patrimonial`,
+      valores,
+    );
+    return insert.rows[0];
+  }
+
+  private normalizar(body: unknown): Record<string, string | number> {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw new ApiError(
         400,
@@ -144,9 +235,10 @@ export class ActivosFijosService {
         (c) => datos[c] !== undefined && datos[c] !== null && datos[c] !== '',
       ),
     ];
+    const normalizado: Record<string, string | number> = {};
     for (const c of columnas) {
       const v = datos[c];
-      if (!['string', 'number', 'boolean'].includes(typeof v)) {
+      if (typeof v === 'boolean') {
         throw new ApiError(
           400,
           'DATO_INVALIDO',
@@ -154,42 +246,237 @@ export class ActivosFijosService {
           { campo: c },
         );
       }
-      if (c.startsWith('fecha_') && !FECHA.test(String(v))) {
+
+      if (CAMPOS_TEXTO.has(c)) {
+        if (typeof v !== 'string') {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser texto`,
+            { campo: c },
+          );
+        }
+        const texto = v.trim();
+        if (c === 'descripcion' && texto === '') {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            'La descripción del activo no puede estar vacía',
+            { campo: c },
+          );
+        }
+        if (texto === '') continue;
+        const maximo = LONGITUD_MAXIMA[c];
+        if (maximo && texto.length > maximo) {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} no puede superar ${maximo} caracteres`,
+            { campo: c, maximo },
+          );
+        }
+        normalizado[c] = texto;
+        continue;
+      }
+
+      if (CAMPOS_ID.has(c)) {
+        if (typeof v !== 'string' && typeof v !== 'number') {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser un número entero`,
+            { campo: c },
+          );
+        }
+        const texto = String(v).trim();
+        const numero = Number(texto);
+        if (!ENTERO_POSITIVO.test(texto) || !Number.isSafeInteger(numero) || numero > 2147483647) {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser un entero mayor que 0`,
+            { campo: c },
+          );
+        }
+        normalizado[c] = numero;
+        continue;
+      }
+
+      if (CAMPOS_FECHA.has(c)) {
+        if (typeof v !== 'string' || !FECHA.test(v)) {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe tener el formato AAAA-MM-DD`,
+            { campo: c },
+          );
+        }
+        normalizado[c] = v;
+        continue;
+      }
+
+      if (CAMPOS_MONTO.has(c)) {
+        if (typeof v !== 'string' && typeof v !== 'number') {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser un monto numérico`,
+            { campo: c },
+          );
+        }
+        const texto = String(v).trim();
+        if (!MONTO.test(texto)) {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser un monto con hasta 4 decimales`,
+            { campo: c },
+          );
+        }
+        normalizado[c] = texto;
+        continue;
+      }
+
+      if (c === 'vida_util_meses') {
+        if (typeof v !== 'string' && typeof v !== 'number') {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            'El campo vida_util_meses debe ser un entero',
+            { campo: c },
+          );
+        }
+        const texto = String(v).trim();
+        const numero = Number(texto);
+        if (
+          !ENTERO_POSITIVO.test(texto) ||
+          !Number.isSafeInteger(numero) ||
+          numero > 32767
+        ) {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            'La vida útil debe ser un entero entre 1 y 32767 meses',
+            { campo: c },
+          );
+        }
+        normalizado[c] = numero;
+        continue;
+      }
+
+      if (CAMPOS_CODIGO.has(c)) {
+        if (typeof v !== 'string' && typeof v !== 'number') {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser un código de un carácter`,
+            { campo: c },
+          );
+        }
+        const texto = String(v).trim();
+        if (texto.length !== 1) {
+          throw new ApiError(
+            400,
+            'DATO_INVALIDO',
+            `El campo ${c} debe ser un código de un carácter`,
+            { campo: c },
+          );
+        }
+        normalizado[c] = texto;
+        continue;
+      }
+
+      throw new ApiError(
+        400,
+        'DATO_INVALIDO',
+        `El campo ${c} tiene un valor no válido`,
+        { campo: c },
+      );
+    }
+
+    const costo = Number(normalizado.costo_adquisicion);
+    if (!Number.isFinite(costo) || costo <= 0) {
+      throw new ApiError(
+        400,
+        'DATO_INVALIDO',
+        'El costo de adquisición debe ser mayor que 0',
+        { campo: 'costo_adquisicion' },
+      );
+    }
+    const residual =
+      normalizado.valor_residual === undefined
+        ? 0
+        : Number(normalizado.valor_residual);
+    if (!Number.isFinite(residual) || residual < 0 || residual >= costo) {
+      throw new ApiError(
+        400,
+        'DATO_INVALIDO',
+        'El valor residual debe ser mayor o igual a 0 y menor que el costo de adquisición',
+        { campo: 'valor_residual' },
+      );
+    }
+
+    return normalizado;
+  }
+
+  private async obtenerClase(
+    client: PoolClient,
+    claseId: number,
+  ): Promise<ClaseActivoValidacion> {
+    const { rows } = await client.query<ClaseActivoValidacion>(
+      `SELECT codigo, depreciable, tasa_tributaria_max
+         FROM ple.clase_activo
+        WHERE clase_activo_id = $1 AND activo`,
+      [claseId],
+    );
+    if (rows.length === 0) {
+      throw new ApiError(
+        400,
+        'REFERENCIA_INVALIDA',
+        `La clase de activo ${claseId} no existe o está inactiva`,
+        { clase_activo_id: claseId },
+      );
+    }
+    return rows[0];
+  }
+
+  private validarDepreciacion(
+    datos: Record<string, string | number>,
+    clase: ClaseActivoValidacion,
+  ) {
+    if (datos.vida_util_meses !== undefined && !clase.depreciable) {
+      throw new ApiError(
+        400,
+        'DATO_INVALIDO',
+        `La clase ${clase.codigo} no es depreciable: no se admite vida útil`,
+        { campo: 'vida_util_meses' },
+      );
+    }
+    if (datos.tasa_tributaria !== undefined) {
+      const tasa = Number(datos.tasa_tributaria);
+      const maximo = Number(clase.tasa_tributaria_max);
+      if (!clase.depreciable && tasa !== 0) {
         throw new ApiError(
           400,
           'DATO_INVALIDO',
-          `El campo ${c} debe tener el formato AAAA-MM-DD`,
-          { campo: c },
+          `La clase ${clase.codigo} no es depreciable: la tasa debe ser 0`,
+          { campo: 'tasa_tributaria' },
+        );
+      }
+      if (tasa > maximo) {
+        throw new ApiError(
+          400,
+          'DATO_INVALIDO',
+          `La tasa de ${tasa}% supera el máximo de ${maximo}% para la clase ${clase.codigo}`,
+          { campo: 'tasa_tributaria', maximo },
         );
       }
     }
+  }
 
-    const id = await this.db.transaction(async (client) => {
-      // Bloquea la numeración de esta empresa hasta el COMMIT (evita códigos repetidos)
-      await client.query(
-        `SELECT pg_advisory_xact_lock(hashtext('ple.activo_fijo.codigo'), $1::int)`,
-        [datos.empresa_id],
-      );
-      const { rows } = await client.query<{ ultimo: number | null }>(
-        `SELECT max(substring(codigo_patrimonial FROM 4)::int) AS ultimo
-           FROM ple.activo_fijo
-          WHERE empresa_id = $1 AND codigo_patrimonial ~ '^AF-[0-9]{1,9}$'`,
-        [datos.empresa_id],
-      );
-      const codigo = 'AF-' + String((rows[0].ultimo ?? 0) + 1).padStart(4, '0');
-
-      const nombres = ['codigo_patrimonial', ...columnas];
-      const valores = [codigo, ...columnas.map((c) => datos[c])];
-      const marcadores = valores.map((_, i) => `$${i + 1}`);
-      const insert = await client.query<{ activo_fijo_id: number }>(
-        `INSERT INTO ple.activo_fijo (${nombres.join(', ')}) VALUES (${marcadores.join(', ')})
-         RETURNING activo_fijo_id`,
-        valores,
-      );
-      return insert.rows[0].activo_fijo_id;
-    });
-
-    return this.obtener(id);
+  /** Escapa los comodines de ILIKE para que la búsqueda sea literal. */
+  private escaparLike(texto: string): string {
+    return texto.replace(/[\\%_]/g, (caracter) => `\\${caracter}`);
   }
 
   private leerEntero(

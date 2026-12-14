@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import {
   Search,
   Filter,
@@ -36,9 +36,13 @@ export function ActivosTable() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const limit = 10;
+  const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [selectedClase, setSelectedClase] = useState<string>("all");
   const [loading, setLoading] = useState(true);
+  const [dataWarning, setDataWarning] = useState<string | null>(null);
+  const ultimaSolicitud = useRef(0);
+  const searchActual = useRef("");
 
   // Modals state
   const [detailActivo, setDetailActivo] = useState<ActivoFijo | null>(null);
@@ -61,22 +65,42 @@ export function ActivosTable() {
 
   // Cargar activos según filtros y página
   const loadActivos = useCallback(async () => {
-    setLoading(true);
+    const solicitud = ++ultimaSolicitud.current;
     const claseIdNum = selectedClase === "all" ? undefined : Number(selectedClase);
     const result = await getActivos(page, limit, search, claseIdNum);
+    // Descarta respuestas viejas que lleguen fuera de orden.
+    if (solicitud !== ultimaSolicitud.current) return;
     setActivos(result.data.data);
     setTotal(result.data.total);
+    setDataWarning(
+      result.isMock
+        ? result.message ?? "La API no está disponible: se muestran datos de ejemplo."
+        : null,
+    );
     setLoading(false);
   }, [page, limit, search, selectedClase]);
 
   useEffect(() => {
-    loadActivos();
+    void loadActivos();
   }, [loadActivos]);
+
+  // Búsqueda con retardo (~300 ms) para no consultar en cada tecla.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (searchActual.current === searchInput) return;
+      searchActual.current = searchInput;
+      setLoading(true);
+      setSearch(searchInput);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   // Manejo de éxito al crear
   const handleCreateSuccess = (nuevo: ActivoFijo, isMock: boolean, msg: string) => {
     setToast({ message: msg, isMock });
-    loadActivos();
+    setLoading(true);
+    void loadActivos();
   };
 
   // Demostración: Compras envía compra.registrada a esta API
@@ -92,6 +116,7 @@ export function ActivosTable() {
     setDemoMsg(res);
     setDemoLoading(false);
     if (res.ok) {
+      setLoading(true);
       if (page !== 1) setPage(1);
       else await loadActivos();
     }
@@ -130,6 +155,26 @@ export function ActivosTable() {
           <button
             onClick={() => setToast(null)}
             className="p-1 rounded text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Aviso de datos de ejemplo (API caída o dormida) */}
+      {dataWarning && (
+        <div className="p-3.5 rounded-xl border flex items-center justify-between text-xs bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-200 dark:border-amber-800">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+            <span>
+              {dataWarning} Si el servidor estaba dormido, espera unos segundos y
+              vuelve a intentarlo.
+            </span>
+          </div>
+          <button
+            onClick={() => setDataWarning(null)}
+            className="p-1 rounded text-amber-700 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-100"
+            title="Ocultar aviso"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -191,7 +236,9 @@ export function ActivosTable() {
           <div className="text-2xl font-bold tracking-tight tabular-nums text-[var(--foreground)]">
             {pendientesAprobacion}
           </div>
-          <p className="text-xs text-[var(--muted)] mt-1">Situación &apos;P&apos; (alta pendiente de V°B°)</p>
+          <p className="text-xs text-[var(--muted)] mt-1">
+            Situación &apos;P&apos; en la página actual (alta pendiente de V°B°)
+          </p>
         </div>
       </div>
 
@@ -301,11 +348,8 @@ export function ActivosTable() {
           <input
             type="text"
             placeholder="Buscar por código o descripción..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
             className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
           />
         </div>
@@ -315,6 +359,7 @@ export function ActivosTable() {
           <select
             value={selectedClase}
             onChange={(e) => {
+              setLoading(true);
               setSelectedClase(e.target.value);
               setPage(1);
             }}
@@ -438,7 +483,10 @@ export function ActivosTable() {
 
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => {
+                setLoading(true);
+                setPage((p) => Math.max(1, p - 1));
+              }}
               disabled={page <= 1}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--border)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
@@ -451,7 +499,10 @@ export function ActivosTable() {
             </span>
 
             <button
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              onClick={() => {
+                setLoading(true);
+                setPage((p) => Math.min(totalPages, p + 1));
+              }}
               disabled={page >= totalPages}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] hover:bg-[var(--border)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
             >
