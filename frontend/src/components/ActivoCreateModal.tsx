@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X, PlusCircle, AlertTriangle, Building, Calendar, DollarSign, Tag, Hash, Loader2 } from "lucide-react";
 import { ClaseActivo, ActivoFijo, CreateActivoDto } from "@/lib/types";
 import { getClasesActivos, createActivo } from "@/lib/api";
@@ -13,9 +13,10 @@ interface ActivoCreateModalProps {
 
 export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateModalProps) {
   const [clases, setClases] = useState<ClaseActivo[]>([]);
-  const [loadingClases, setLoadingClases] = useState(false);
+  const [loadingClases, setLoadingClases] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const claseIdRef = useRef(6);
 
   // Form fields
   const [descripcion, setDescripcion] = useState("");
@@ -31,26 +32,32 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
   const [modelo, setModelo] = useState("");
   const [seriePlaca, setSeriePlaca] = useState("");
 
-  // Cargar clases SUNAT
+  // Cargar clases SUNAT y precargar los valores por defecto de la seleccionada
   useEffect(() => {
     if (!isOpen) return;
-    setLoadingClases(true);
+    let vigente = true;
     getClasesActivos().then((res) => {
+      if (!vigente) return;
       setClases(res.data);
-      if (res.data.length > 0 && !res.data.some((c) => c.clase_activo_id === claseId)) {
-        setClaseId(res.data[0].clase_activo_id);
+      const actual = claseIdRef.current;
+      const efectiva =
+        res.data.find((c) => c.clase_activo_id === actual) ?? res.data[0];
+      if (efectiva) {
+        claseIdRef.current = efectiva.clase_activo_id;
+        setClaseId(efectiva.clase_activo_id);
+        setVidaUtil(
+          efectiva.vida_util_meses ? String(efectiva.vida_util_meses) : "",
+        );
+        setTasaDepreciacion(
+          String(Number(efectiva.tasa_tributaria_max ?? 0)),
+        );
       }
       setLoadingClases(false);
     });
+    return () => {
+      vigente = false;
+    };
   }, [isOpen]);
-
-  // Precarga vida útil y tasa desde la clase SUNAT (el usuario puede ajustarlas)
-  useEffect(() => {
-    const c = clases.find((x) => x.clase_activo_id === Number(claseId));
-    if (!c) return;
-    setVidaUtil(c.vida_util_meses ? String(c.vida_util_meses) : "");
-    setTasaDepreciacion(String(Number(c.tasa_tributaria_max ?? 0)));
-  }, [claseId, clases]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -69,6 +76,19 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
   if (!isOpen) return null;
 
   const selectedClaseObj = clases.find((c) => c.clase_activo_id === Number(claseId));
+  const tasaMaxima = Number(selectedClaseObj?.tasa_tributaria_max ?? 100);
+
+  const cambiarClase = (id: number) => {
+    claseIdRef.current = id;
+    setClaseId(id);
+    const clase = clases.find((c) => c.clase_activo_id === id);
+    if (clase) {
+      setVidaUtil(
+        clase.vida_util_meses ? String(clase.vida_util_meses) : "",
+      );
+      setTasaDepreciacion(String(Number(clase.tasa_tributaria_max ?? 0)));
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,13 +114,32 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
     }
 
     const parsedVida = vidaUtil === "" ? null : parseInt(vidaUtil, 10);
-    if (selectedClaseObj?.depreciable && (!parsedVida || parsedVida <= 0)) {
+    if (selectedClaseObj && !selectedClaseObj.depreciable && parsedVida !== null) {
+      setFormError(
+        `La clase ${selectedClaseObj.codigo} no es depreciable: deja la vida útil vacía.`,
+      );
+      return;
+    }
+    if (
+      parsedVida !== null &&
+      (!Number.isInteger(parsedVida) || parsedVida < 1 || parsedVida > 32767)
+    ) {
+      setFormError("La vida útil debe ser un entero entre 1 y 32767 meses.");
+      return;
+    }
+    if (selectedClaseObj?.depreciable && !parsedVida) {
       setFormError("Ingrese una vida útil válida en meses (mayor a 0).");
       return;
     }
     const parsedTasa = parseFloat(tasaDepreciacion);
-    if (!Number.isFinite(parsedTasa) || parsedTasa < 0 || parsedTasa > 100) {
-      setFormError("La tasa de depreciación anual debe estar entre 0% y 100%.");
+    if (
+      !Number.isFinite(parsedTasa) ||
+      parsedTasa < 0 ||
+      parsedTasa > tasaMaxima
+    ) {
+      setFormError(
+        `La tasa de depreciación anual debe estar entre 0% y ${tasaMaxima}% para la clase seleccionada.`,
+      );
       return;
     }
 
@@ -211,7 +250,7 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
                 </label>
                 <select
                   value={claseId}
-                  onChange={(e) => setClaseId(Number(e.target.value))}
+                  onChange={(e) => cambiarClase(Number(e.target.value))}
                   disabled={loadingClases}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--foreground)] focus:outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 >
@@ -251,6 +290,7 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
                   <input
                     type="number"
                     min="1"
+                    max="32767"
                     step="1"
                     placeholder="120"
                     value={vidaUtil}
@@ -261,11 +301,12 @@ export function ActivoCreateModal({ isOpen, onClose, onSuccess }: ActivoCreateMo
                 <div>
                   <label className="block text-[10px] uppercase tracking-wider text-[var(--muted)] mb-1">
                     Tasa Anual (%) <span className="text-red-500">*</span>
+                    <span className="normal-case tracking-normal"> (máx. {tasaMaxima}%)</span>
                   </label>
                   <input
                     type="number"
                     min="0"
-                    max="100"
+                    max={tasaMaxima}
                     step="0.01"
                     value={tasaDepreciacion}
                     onChange={(e) => setTasaDepreciacion(e.target.value)}

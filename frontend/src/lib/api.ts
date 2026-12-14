@@ -5,11 +5,7 @@ import {
   CreateActivoDto,
   ApiResult,
 } from "./types";
-import {
-  MOCK_CLASES_ACTIVO,
-  getMockActivosPaginados,
-  getMockActivoById,
-} from "./mock-data";
+import { MOCK_CLASES_ACTIVO, getMockActivosPaginados } from "./mock-data";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001/api/v1";
 
@@ -134,33 +130,7 @@ export async function getActivos(
 }
 
 /**
- * 4. Obtener Detalle de un Activo
- * Endpoint: GET /activos-fijos/:id
- */
-export async function getActivoById(id: number): Promise<ApiResult<ActivoFijo | null>> {
-  try {
-    const res = await fetchWithTimeout(`${API_BASE_URL}/activos-fijos/${id}`, { method: "GET" });
-    if (res.ok) {
-      const json = await res.json();
-      const item = json.data || json;
-      if (item && item.activo_fijo_id) {
-        return { data: item, isMock: false };
-      }
-    }
-  } catch {
-    // Fallback a mock
-  }
-
-  const mockItem = getMockActivoById(id);
-  return {
-    data: mockItem || null,
-    isMock: true,
-    message: "Detalle obtenido de catálogo local",
-  };
-}
-
-/**
- * 5. Registrar un Nuevo Activo (Alta mínima)
+ * 4. Registrar un Nuevo Activo (Alta mínima)
  * Endpoint: POST /activos-fijos
  */
 export async function createActivo(dto: CreateActivoDto): Promise<ApiResult<ActivoFijo>> {
@@ -211,7 +181,7 @@ export async function createActivo(dto: CreateActivoDto): Promise<ApiResult<Acti
 }
 
 /**
- * 6. Demostración de integración: emula un evento "compra.registrada"
+ * 5. Demostración de integración: emula un evento "compra.registrada"
  * enviado por el módulo de Compras (POST /compras/eventos).
  * Genera un evento nuevo (UUID) para que cada clic cree un activo distinto.
  */
