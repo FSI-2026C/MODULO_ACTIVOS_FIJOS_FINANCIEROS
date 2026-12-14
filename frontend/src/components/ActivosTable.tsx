@@ -219,7 +219,7 @@ export function ActivosTable() {
 
         <div className="p-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-xs">
           <div className="flex items-center justify-between text-[var(--muted)] mb-2">
-            <span className="text-xs font-medium uppercase tracking-wider">Costo en Libros (Vista)</span>
+            <span className="text-xs font-medium uppercase tracking-wider">Costo de Adquisición (Página Actual)</span>
             <DollarSign className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           </div>
           <div className="text-2xl font-bold tracking-tight tabular-nums text-[var(--foreground)]">
