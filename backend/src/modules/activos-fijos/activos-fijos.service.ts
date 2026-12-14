@@ -118,9 +118,9 @@ export class ActivosFijosService {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (searchTxt && searchTxt.trim() !== '') {
-      valores.push(`%${searchTxt.trim()}%`);
+      valores.push(`%${this.escaparLike(searchTxt.trim())}%`);
       condiciones.push(
-        `(a.codigo_patrimonial ILIKE $${valores.length} OR a.descripcion ILIKE $${valores.length})`,
+        `(a.codigo_patrimonial ILIKE $${valores.length} ESCAPE '\\' OR a.descripcion ILIKE $${valores.length} ESCAPE '\\')`,
       );
     }
     if (claseTxt !== undefined && claseTxt !== '') {
@@ -472,6 +472,11 @@ export class ActivosFijosService {
         );
       }
     }
+  }
+
+  /** Escapa los comodines de ILIKE para que la búsqueda sea literal. */
+  private escaparLike(texto: string): string {
+    return texto.replace(/[\\%_]/g, (caracter) => `\\${caracter}`);
   }
 
   private leerEntero(
